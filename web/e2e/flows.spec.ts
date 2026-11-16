@@ -19,7 +19,8 @@ async function signIn(page: Page) {
     localStorage.setItem('ld.ui', JSON.stringify({ state: { theme: 'light', locale: 'en', siderCollapsed: false, basemap: 'streets' }, version: 0 }))
   })
   await page.goto('/login')
-  await page.getByRole('button', { name: 'Fill in demo account' }).click()
+  await page.getByLabel('Email').fill('admin@leakdoc.io')
+  await page.getByLabel('Password').fill('demo1234')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 }
@@ -182,6 +183,8 @@ test('correlation: inspect a result, apply a filter, run a new correlation', asy
   const selectSensor = async (label: string, index: number) => {
     const box = m.getByRole('combobox', { name: label })
     await box.click()
+    // Options load from the API; keys pressed before they arrive select nothing.
+    await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first()).toBeVisible()
     for (let i = 0; i <= index; i++) await box.press('ArrowDown')
     await box.press('Enter')
   }

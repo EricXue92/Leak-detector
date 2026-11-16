@@ -9,9 +9,6 @@ const en = {
     submit: 'Sign in',
     failed: 'Email or password is incorrect',
     disabled: 'This account is disabled. Contact your administrator.',
-    demoTitle: 'Demo account',
-    demoBody: 'This preview runs on sample data.',
-    demoUse: 'Fill in demo account',
   },
   reset: {
     title: 'Reset your password',

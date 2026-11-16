@@ -11,9 +11,6 @@ const zhCN: AuthStrings = {
     submit: '登录',
     failed: '邮箱或密码不正确',
     disabled: '该账号已停用，请联系管理员。',
-    demoTitle: '演示账号',
-    demoBody: '当前预览使用示例数据运行。',
-    demoUse: '填入演示账号',
   },
   reset: {
     title: '重置密码',

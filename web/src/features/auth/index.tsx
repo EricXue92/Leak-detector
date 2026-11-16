@@ -6,12 +6,10 @@ import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { api, ApiError, unwrap } from '@/api/client'
 import { Logo } from '@/app/Logo'
-import { config, LOCALE_LABELS, LOCALES } from '@/config'
+import { LOCALE_LABELS, LOCALES } from '@/config'
 import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import './auth.css'
-
-const DEMO = { email: 'admin@leakdoc.io', password: 'demo1234' }
 
 /** Two loggers on a pipe and the correlation peak that locates the leak between them. */
 function Hero() {
@@ -113,16 +111,6 @@ export default function Login() {
                   {t('signIn.submit')}
                 </Button>
               </Form>
-              {config.apiMock && (
-                <div className="auth__demo">
-                  <div>
-                    <strong>{t('signIn.demoTitle')}</strong>
-                    <div className="muted">{t('signIn.demoBody')}</div>
-                    <code>{DEMO.email}</code> / <code>{DEMO.password}</code>
-                  </div>
-                  <Button onClick={() => form.setFieldsValue(DEMO)}>{t('signIn.demoUse')}</Button>
-                </div>
-              )}
             </>
           )}
 
