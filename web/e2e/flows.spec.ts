@@ -183,6 +183,8 @@ test('correlation: inspect a result, apply a filter, run a new correlation', asy
   const selectSensor = async (label: string, index: number) => {
     const box = m.getByRole('combobox', { name: label })
     await box.click()
+    // Options load from the API; keys pressed before they arrive select nothing.
+    await expect(page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').first()).toBeVisible()
     for (let i = 0; i <= index; i++) await box.press('ArrowDown')
     await box.press('Enter')
   }
