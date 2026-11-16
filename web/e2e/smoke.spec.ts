@@ -98,6 +98,6 @@ test('switching project rescopes the data', async ({ page }) => {
   await expect(count).toContainText('sensors')
   const before = await count.textContent()
   await page.getByRole('combobox', { name: 'Switch project' }).click()
-  await page.getByText('Delft Centre', { exact: true }).click()
+  await page.getByText('Wan Chai', { exact: true }).click()
   await expect(count).not.toHaveText(before ?? '')
 })

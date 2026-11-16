@@ -77,8 +77,8 @@ const ROLE_DEFS: { key: RoleKey; name: string; description: string; permissions:
 
 export function seedPeople(rng: Rng, now: number) {
   const organizations: Organization[] = [
-    { id: 'org_1', name: 'Aquanet Utilities', code: 'AQN', country: 'NL', timezone: 'Europe/Amsterdam', contactName: 'Sanne de Vries', contactEmail: 'operations@aquanet.example', projectCount: 2, userCount: 0, deviceCount: 0, createdAt: iso(now - 540 * DAY) },
-    { id: 'org_2', name: 'Harbourline Water', code: 'HLW', country: 'SG', timezone: 'Asia/Singapore', contactName: 'Tan Wei Ling', contactEmail: 'network@harbourline.example', projectCount: 1, userCount: 0, deviceCount: 0, createdAt: iso(now - 260 * DAY) },
+    { id: 'org_1', name: 'Aquanet Utilities', code: 'AQN', country: 'HK', timezone: 'Asia/Hong_Kong', contactName: 'Chan Ka Yan', contactEmail: 'operations@aquanet.example', projectCount: 2, userCount: 0, deviceCount: 0, createdAt: iso(now - 540 * DAY) },
+    { id: 'org_2', name: 'Harbourline Water', code: 'HLW', country: 'HK', timezone: 'Asia/Hong_Kong', contactName: 'Wong Mei Ling', contactEmail: 'network@harbourline.example', projectCount: 1, userCount: 0, deviceCount: 0, createdAt: iso(now - 260 * DAY) },
   ]
 
   const proj = (id: string, organizationId: string, name: string, code: string, description: string, lat: number, lng: number, zoom: number, timezone: string, ageDays: number): Project => ({
@@ -98,9 +98,9 @@ export function seedPeople(rng: Rng, now: number) {
     archived: false,
   })
   const projects: Project[] = [
-    proj('prj_rtm', 'org_1', 'Rotterdam North', 'RTN', 'Permanent acoustic monitoring of the northern distribution network.', 51.9355, 4.476, 14.2, 'Europe/Amsterdam', 520),
-    proj('prj_dlf', 'org_1', 'Delft Centre', 'DLC', 'Historic centre: cast-iron mains under canal streets.', 52.0115, 4.3575, 14.6, 'Europe/Amsterdam', 310),
-    proj('prj_sgp', 'org_2', 'Tiong Bahru', 'TBR', 'Pilot deployment on the Tiong Bahru estate.', 1.285, 103.83, 14.8, 'Asia/Singapore', 240),
+    proj('prj_mkk', 'org_1', 'Mong Kok & Yau Ma Tei', 'MKK', 'Permanent acoustic monitoring of the central Kowloon distribution network.', 22.3155, 114.1703, 14.4, 'Asia/Hong_Kong', 520),
+    proj('prj_wch', 'org_1', 'Wan Chai', 'WCH', 'Old district: cast-iron mains under narrow, busy streets.', 22.278, 114.1743, 15, 'Asia/Hong_Kong', 310),
+    proj('prj_twn', 'org_2', 'Tsuen Wan', 'TWN', 'Pilot deployment in Tsuen Wan town centre.', 22.372, 114.117, 15, 'Asia/Hong_Kong', 240),
   ]
 
   const roles: Role[] = ROLE_DEFS.map((r, i) => ({ id: `role_${i + 1}`, key: r.key, name: r.name, description: r.description, builtIn: true, permissions: r.permissions, userCount: 0 }))
@@ -117,29 +117,29 @@ export function seedPeople(rng: Rng, now: number) {
   // name, role, org (null = platform staff), projects, locale, status
   const people: [string, RoleKey, string | null, string[], User['locale'], User['status']][] = [
     ['Alex Morgan', 'super_admin', null, [], 'en', 'active'],
-    ['Sanne de Vries', 'org_admin', 'org_1', ['prj_rtm', 'prj_dlf'], 'en', 'active'],
-    ['Jeroen Bakker', 'operator', 'org_1', ['prj_rtm', 'prj_dlf'], 'en', 'active'],
-    ['Fatima El Amrani', 'operator', 'org_1', ['prj_rtm'], 'en', 'active'],
-    ['Lars Hendriks', 'technician', 'org_1', ['prj_rtm'], 'en', 'active'],
-    ['Mila Jansen', 'technician', 'org_1', ['prj_rtm', 'prj_dlf'], 'en', 'active'],
-    ['Daan Visser', 'technician', 'org_1', ['prj_dlf'], 'en', 'active'],
-    ['Noor Smit', 'viewer', 'org_1', ['prj_rtm'], 'en', 'active'],
-    ['Pieter van Dijk', 'operator', 'org_1', ['prj_dlf'], 'en', 'disabled'],
-    ['Emma Mulder', 'viewer', 'org_1', ['prj_rtm', 'prj_dlf'], 'en', 'invited'],
-    ['Tan Wei Ling', 'org_admin', 'org_2', ['prj_sgp'], 'en', 'active'],
-    ['Lim Jia Hui', 'operator', 'org_2', ['prj_sgp'], 'zh-CN', 'active'],
-    ['Chen Yu-Ting', 'operator', 'org_2', ['prj_sgp'], 'zh-TW', 'active'],
-    ['Rahul Menon', 'technician', 'org_2', ['prj_sgp'], 'en', 'active'],
-    ['Siti Rahman', 'technician', 'org_2', ['prj_sgp'], 'en', 'active'],
-    ['Wang Lei', 'viewer', 'org_2', ['prj_sgp'], 'zh-CN', 'active'],
-    ['Priya Nair', 'operator', 'org_2', ['prj_sgp'], 'en', 'invited'],
+    ['Chan Ka Yan', 'org_admin', 'org_1', ['prj_mkk', 'prj_wch'], 'en', 'active'],
+    ['Lee Chi Ho', 'operator', 'org_1', ['prj_mkk', 'prj_wch'], 'zh-TW', 'active'],
+    ['Maria Santos', 'operator', 'org_1', ['prj_mkk'], 'en', 'active'],
+    ['Cheung Wai Kit', 'technician', 'org_1', ['prj_mkk'], 'zh-TW', 'active'],
+    ['Ng Hoi Ting', 'technician', 'org_1', ['prj_mkk', 'prj_wch'], 'en', 'active'],
+    ['Lau Chun Hei', 'technician', 'org_1', ['prj_wch'], 'zh-TW', 'active'],
+    ['Emily Ho', 'viewer', 'org_1', ['prj_mkk'], 'en', 'active'],
+    ['Yip Kwok Wai', 'operator', 'org_1', ['prj_wch'], 'en', 'disabled'],
+    ['Sarah Leung', 'viewer', 'org_1', ['prj_mkk', 'prj_wch'], 'en', 'invited'],
+    ['Wong Mei Ling', 'org_admin', 'org_2', ['prj_twn'], 'en', 'active'],
+    ['Lam Tsz Ching', 'operator', 'org_2', ['prj_twn'], 'zh-TW', 'active'],
+    ['Tsang Yuk Ting', 'operator', 'org_2', ['prj_twn'], 'zh-TW', 'active'],
+    ['Rahul Menon', 'technician', 'org_2', ['prj_twn'], 'en', 'active'],
+    ['Kwok Ho Yin', 'technician', 'org_2', ['prj_twn'], 'en', 'active'],
+    ['Wang Lei', 'viewer', 'org_2', ['prj_twn'], 'zh-CN', 'active'],
+    ['Priya Nair', 'operator', 'org_2', ['prj_twn'], 'en', 'invited'],
     ['Marc Dubois', 'super_admin', null, [], 'en', 'active'],
-    ['Hannah Schmidt', 'viewer', 'org_1', ['prj_rtm'], 'en', 'active'],
-    ['Tom Willems', 'technician', 'org_1', ['prj_rtm'], 'en', 'disabled'],
-    ['Li Na', 'operator', 'org_1', ['prj_rtm', 'prj_dlf'], 'zh-CN', 'active'],
-    ['Olivia Brown', 'viewer', 'org_2', ['prj_sgp'], 'en', 'active'],
-    ['Koen Peters', 'technician', 'org_1', ['prj_dlf'], 'en', 'active'],
-    ['Aisha Khan', 'org_admin', 'org_2', ['prj_sgp'], 'en', 'active'],
+    ['Hannah Fung', 'viewer', 'org_1', ['prj_mkk'], 'en', 'active'],
+    ['Tom Yeung', 'technician', 'org_1', ['prj_mkk'], 'en', 'disabled'],
+    ['Li Na', 'operator', 'org_1', ['prj_mkk', 'prj_wch'], 'zh-CN', 'active'],
+    ['Olivia Brown', 'viewer', 'org_2', ['prj_twn'], 'en', 'active'],
+    ['Ken Poon', 'technician', 'org_1', ['prj_wch'], 'en', 'active'],
+    ['Aisha Khan', 'org_admin', 'org_2', ['prj_twn'], 'en', 'active'],
   ]
 
   const users: User[] = people.map(([name, role, organizationId, projectIds, locale, status], i) => {
@@ -150,7 +150,7 @@ export function seedPeople(rng: Rng, now: number) {
       id: `usr_${i + 1}`,
       email: i === 0 ? 'admin@leakdoc.io' : `${slug}@${org ? org.name.split(' ')[0].toLowerCase() : 'leakdoc'}.example`,
       name,
-      phone: rng.chance(0.7) ? `+${org?.country === 'SG' ? '65 9' : '31 6 '}${rng.int(1000000, 9999999)}` : null,
+      phone: rng.chance(0.7) ? `+852 9${rng.int(1000000, 9999999)}` : null,
       avatarUrl: null,
       role,
       roleName: ROLE_DEFS.find((r) => r.key === role)!.name,
@@ -159,7 +159,7 @@ export function seedPeople(rng: Rng, now: number) {
       organizationName: org?.name ?? null,
       projectIds: projectIds.length ? projectIds : projects.map((p) => p.id),
       locale,
-      timezone: org?.timezone ?? 'Europe/Amsterdam',
+      timezone: org?.timezone ?? 'Asia/Hong_Kong',
       lastLoginAt: status === 'invited' ? null : iso(now - (active ? rng.int(5, 60 * 30) * MIN : rng.int(20, 90) * DAY)),
       mfaEnabled: role === 'super_admin' || role === 'org_admin' || rng.chance(0.3),
       createdAt: iso(now - rng.int(20, 500) * DAY),

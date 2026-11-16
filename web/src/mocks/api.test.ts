@@ -49,10 +49,10 @@ describe('devices', () => {
     expect(res.data.total).toBeGreaterThan(200)
   })
   it('filters by project and by several statuses', async () => {
-    const res = await call<DevicePage>('GET', '/devices?projectId=prj_dlf&status=alarm&status=offline&pageSize=100')
+    const res = await call<DevicePage>('GET', '/devices?projectId=prj_wch&status=alarm&status=offline&pageSize=100')
     expect(res.data.items.length).toBeGreaterThan(0)
     for (const d of res.data.items) {
-      expect(d.projectId).toBe('prj_dlf')
+      expect(d.projectId).toBe('prj_wch')
       expect(['alarm', 'offline']).toContain(d.status)
     }
   })

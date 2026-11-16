@@ -29,9 +29,9 @@ export const VELOCITY: Record<PipeMaterial, number> = {
 }
 
 const AREA_OF: Record<string, { key: string; zones: [string, number, number][]; cols: number; rows: number; numberFirst: boolean }> = {
-  prj_rtm: { key: 'rotterdam', cols: 2, rows: 2, numberFirst: false, zones: [['Provenierswijk', 0, 0], ['Agniesebuurt', 1, 0], ['Bergpolder', 0, 1], ['Oude Noorden', 1, 1]] },
-  prj_dlf: { key: 'delft', cols: 2, rows: 1, numberFirst: false, zones: [['Centrum West', 0, 0], ['Centrum Oost', 1, 0]] },
-  prj_sgp: { key: 'singapore', cols: 2, rows: 1, numberFirst: true, zones: [['Tiong Bahru West', 0, 0], ['Tiong Bahru East', 1, 0]] },
+  prj_mkk: { key: 'mongkok', cols: 2, rows: 2, numberFirst: true, zones: [['Yau Ma Tei West', 0, 0], ['Yau Ma Tei East', 1, 0], ['Mong Kok West', 0, 1], ['Mong Kok East', 1, 1]] },
+  prj_wch: { key: 'wanchai', cols: 2, rows: 1, numberFirst: true, zones: [['Wan Chai West', 0, 0], ['Wan Chai East', 1, 0]] },
+  prj_twn: { key: 'tsuenwan', cols: 2, rows: 1, numberFirst: true, zones: [['Tsuen Wan West', 0, 0], ['Tsuen Wan East', 1, 0]] },
 }
 
 type MaterialChoice = readonly [readonly [PipeMaterial, number], number]
@@ -110,7 +110,7 @@ export function seedNetwork(rng: Rng, projects: Project[], now: number): Network
 
     // ---- Pipes: one per street centre-line ----
     area.ways.forEach((way, wi) => {
-      const cls = way.h === 'secondary' ? 'secondary' : way.h === 'tertiary' ? 'tertiary' : 'local'
+      const cls = way.h === 'primary' || way.h === 'secondary' ? 'secondary' : way.h === 'tertiary' ? 'tertiary' : 'local'
       const [material, diameterMm] = rng.weighted(MATERIALS[cls])
       const [y0, y1] = YEARS[material]
       const mid = way.c[Math.floor(way.c.length / 2)]

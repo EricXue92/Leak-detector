@@ -73,7 +73,7 @@ export function ZoneForm({ zone, submitting, submitLabel, onSubmit, onCancel }: 
           { validator: (_, v: string | undefined) => (!v || parseBoundary(v) ? Promise.resolve() : Promise.reject(new Error(t('validation.boundary')))) },
         ]}
       >
-        <Input.TextArea rows={6} placeholder={'51.9301, 4.4712\n51.9301, 4.4821\n51.9378, 4.4821'} spellCheck={false} style={{ fontFamily: 'var(--font-mono, monospace)' }} />
+        <Input.TextArea rows={6} placeholder={'22.3101, 114.1652\n22.3101, 114.1741\n22.3178, 114.1741'} spellCheck={false} style={{ fontFamily: 'var(--font-mono, monospace)' }} />
       </Form.Item>
       <Form.Item name="notes" label={t('fields.notes')}>
         <Input.TextArea rows={2} />

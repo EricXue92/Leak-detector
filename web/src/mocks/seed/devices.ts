@@ -4,8 +4,8 @@ import type { Network } from './network'
 import { DAY, HOUR, MIN, iso } from './people'
 import { clamp, pad, round, type Rng } from './rng'
 
-const TARGET: Record<string, number> = { prj_rtm: 160, prj_dlf: 50, prj_sgp: 40 }
-const OPERATORS: Record<string, string[]> = { prj_rtm: ['KPN', 'Odido', 'Vodafone NL'], prj_dlf: ['KPN', 'Odido'], prj_sgp: ['Singtel', 'StarHub', 'M1'] }
+const TARGET: Record<string, number> = { prj_mkk: 160, prj_wch: 50, prj_twn: 40 }
+const OPERATORS: Record<string, string[]> = { prj_mkk: ['CSL', 'SmarTone', '3 Hong Kong'], prj_wch: ['CSL', 'SmarTone'], prj_twn: ['CSL', 'China Mobile HK', '3 Hong Kong'] }
 
 export function seedDevices(rng: Rng, projects: Project[], net: Network, now: number) {
   const devices: Device[] = []
@@ -40,7 +40,7 @@ export function seedDevices(rng: Rng, projects: Project[], net: Network, now: nu
       n += 1
       const type = rng.weighted<DeviceType>([['noise_logger', 62], ['correlating_logger', 25], ['hydrophone', 6], ['pressure_logger', 7]])
       const netType = rng.weighted<NetworkType>([['nb_iot', 60], ['lte_m', 20], ['lte_4g', 15], ['lorawan', 5]])
-      const inStock = project.id === 'prj_rtm' && i >= chosen.length - 4
+      const inStock = project.id === 'prj_mkk' && i >= chosen.length - 4
       const roll = rng.next()
       const status: Device['status'] = inStock ? 'offline' : roll < 0.045 ? 'offline' : roll < 0.215 ? 'sleep' : 'normal'
       const batteryPct = status === 'offline' && rng.chance(0.4) ? rng.int(0, 7) : Math.round(clamp(rng.gauss(72, 17), 9, 100))
@@ -66,7 +66,7 @@ export function seedDevices(rng: Rng, projects: Project[], net: Network, now: nu
         network: {
           type: netType,
           imei: `86${rng.int(1000000, 9999999)}${rng.int(100000, 999999)}`,
-          iccid: `8931${rng.int(10000000, 99999999)}${rng.int(1000000, 9999999)}`,
+          iccid: `8985${rng.int(10000000, 99999999)}${rng.int(1000000, 9999999)}`,
           operator: netType === 'lorawan' ? null : rng.pick(OPERATORS[project.id]),
           signalDbm: status === 'offline' ? null : Math.round(clamp(rng.gauss(-88, 10), -118, -62)),
           snrDb: status === 'offline' ? null : round(clamp(rng.gauss(9, 5), -6, 22), 1),

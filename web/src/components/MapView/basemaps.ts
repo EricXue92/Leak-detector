@@ -35,5 +35,17 @@ export function basemapStyle(basemap: Basemap, mode: ThemeMode): string | StyleS
   return basemap === 'satellite' ? satellite : STREETS[mode]
 }
 
+/**
+ * The part of the world the map covers. The camera cannot leave `bounds` (so it cannot zoom
+ * out to the globe), and `center`/`zoom` are the view before any data arrives.
+ * Currently Hong Kong; widen `bounds` here when other regions are added.
+ */
+export const MAP_REGION = {
+  /** [west, south, east, north] */
+  bounds: [113.65, 21.95, 114.65, 22.75] as [number, number, number, number],
+  center: { lat: 22.3193, lng: 114.1694 },
+  zoom: 11,
+}
+
 /** Font available from the glyph server above; used for labels we draw ourselves. */
 export const LABEL_FONT = ['Noto Sans Bold']

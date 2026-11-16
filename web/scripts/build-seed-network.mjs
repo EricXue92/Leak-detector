@@ -5,12 +5,16 @@
 // The output file is committed; you only need to re-run this to change the demo areas.
 //   node scripts/build-seed-network.mjs
 // Street data © OpenStreetMap contributors, ODbL.
-import { writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const AREAS = [
-  { key: 'rotterdam', bbox: [51.9285, 4.4635, 51.9425, 4.4885], maxWays: 230 },
-  { key: 'delft', bbox: [52.0065, 4.3495, 52.0165, 4.3655], maxWays: 120 },
-  { key: 'singapore', bbox: [1.2795, 103.8225, 1.2905, 103.8375], maxWays: 110 },
+  // Kowloon: Yau Ma Tei (south half) and Mong Kok (north half), split west/east by Nathan Road
+  { key: 'mongkok', bbox: [22.3085, 114.164, 22.3225, 114.1765], maxWays: 260 },
+  // Hong Kong Island
+  { key: 'wanchai', bbox: [22.275, 114.1685, 22.281, 114.18], maxWays: 140 },
+  // New Territories
+  { key: 'tsuenwan', bbox: [22.3685, 114.111, 22.3755, 114.123], maxWays: 130 },
 ]
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -30,6 +34,8 @@ async function overpass(query) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'demo-seed-builder' },
         body: 'data=' + encodeURIComponent(query),
+        // A busy mirror can hold the connection open for minutes; move on to the next one.
+        signal: AbortSignal.timeout(90_000),
       })
       if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`)
       return await res.json()
@@ -41,13 +47,37 @@ async function overpass(query) {
   throw lastError
 }
 
+// Public mirrors are slow. Set SEED_CACHE_DIR to keep the raw responses and re-run offline.
+const CACHE = process.env.SEED_CACHE_DIR
+async function fetchArea(key, query) {
+  const file = CACHE && join(CACHE, `${key}.json`)
+  if (file && existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'))
+  const json = await overpass(query)
+  if (file) {
+    mkdirSync(CACHE, { recursive: true })
+    writeFileSync(file, JSON.stringify(json))
+  }
+  return json
+}
+
+const rad = (d) => (d * Math.PI) / 180
+const metres = (coords) => {
+  let d = 0
+  for (let i = 1; i < coords.length; i++) {
+    const [x0, y0] = coords[i - 1]
+    const [x1, y1] = coords[i]
+    d += Math.hypot((x1 - x0) * Math.cos(rad(y0)), y1 - y0) * 111_320
+  }
+  return d
+}
+
 const round = (n) => Math.round(n * 1e6) / 1e6
 const out = {}
 
 for (const area of AREAS) {
   const [s, w, n, e] = area.bbox
-  const q = `[out:json][timeout:40];way["highway"~"^(residential|tertiary|secondary|unclassified|living_street)$"](${s},${w},${n},${e});out geom;`
-  const json = await overpass(q)
+  const q = `[out:json][timeout:40];way["highway"~"^(residential|tertiary|secondary|primary|unclassified|living_street)$"](${s},${w},${n},${e});out geom;`
+  const json = await fetchArea(area.key, q)
   const inside = (p) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e
   let ways = json.elements
     .filter((el) => el.type === 'way' && el.geometry?.length >= 2)
@@ -58,13 +88,51 @@ for (const area of AREAS) {
       const a = idx[0]
       const b = idx[idx.length - 1]
       return {
-        name: el.tags?.name ?? null,
+        // Hong Kong streets carry a bilingual `name`; the demo data is in English.
+        name: el.tags?.['name:en'] ?? el.tags?.name ?? null,
         highway: el.tags.highway,
         nodes: el.nodes.slice(a, b + 1),
         coords: el.geometry.slice(a, b + 1).map((p) => [round(p.lon), round(p.lat)]),
       }
     })
     .filter(Boolean)
+
+  // Dense cities map every block of a street as its own way. Join consecutive pieces of the
+  // same street end to end (up to ~400 m) so that one pipe follows one run of street.
+  ways.forEach((wy) => (wy.length = metres(wy.coords)))
+  for (let merged = true; merged; ) {
+    merged = false
+    const byEnd = new Map()
+    for (const wy of ways) for (const id of [wy.nodes[0], wy.nodes.at(-1)]) byEnd.set(id, [...(byEnd.get(id) ?? []), wy])
+    const gone = new Set()
+    for (const a of ways) {
+      if (gone.has(a) || !a.name) continue
+      for (const end of [a.nodes.at(-1), a.nodes[0]]) {
+        // Join only when exactly one other piece of this street ends here (not at a fork).
+        const same = byEnd.get(end).filter((x) => x !== a && !gone.has(x) && x.name === a.name && x.highway === a.highway)
+        const b = same[0]
+        if (same.length !== 1 || a.length + b.length > 400) continue
+        const bOther = b.nodes[0] === end ? b.nodes.at(-1) : b.nodes[0]
+        const aOther = a.nodes[0] === end ? a.nodes.at(-1) : a.nodes[0]
+        if (bOther === aOther || bOther === end) continue // would close a loop
+        if (a.nodes[0] === end) {
+          a.nodes.reverse()
+          a.coords.reverse()
+        }
+        if (b.nodes[0] !== end) {
+          b.nodes.reverse()
+          b.coords.reverse()
+        }
+        a.nodes.push(...b.nodes.slice(1))
+        a.coords.push(...b.coords.slice(1))
+        a.length += b.length
+        gone.add(b)
+        merged = true
+        break
+      }
+    }
+    ways = ways.filter((wy) => !gone.has(wy))
+  }
 
   // Keep the largest connected component so every sensor pair has a route.
   const parent = new Map()
@@ -82,10 +150,21 @@ for (const area of AREAS) {
   const biggest = [...size.entries()].sort((a, b) => b[1] - a[1])[0][0]
   ways = ways.filter((wy) => find(wy.nodes[0]) === biggest)
 
-  // Cap the count, dropping the shortest dead-end stubs first.
+  // Cap the count without breaking the network apart: start from the longest street and keep
+  // adding the longest street that touches what is already chosen. (Dense cities map each
+  // block as its own short way, so simply dropping short ways leaves disconnected fragments.)
   if (ways.length > area.maxWays) {
-    ways.sort((a, b) => b.coords.length - a.coords.length)
-    ways = ways.slice(0, area.maxWays)
+    const waysAt = new Map()
+    for (const wy of ways) for (const id of wy.nodes) waysAt.set(id, [...(waysAt.get(id) ?? []), wy])
+    const chosen = new Set()
+    const frontier = new Set([ways.reduce((a, b) => (b.length > a.length ? b : a))])
+    while (chosen.size < area.maxWays && frontier.size) {
+      const next = [...frontier].reduce((a, b) => (b.length > a.length ? b : a))
+      frontier.delete(next)
+      chosen.add(next)
+      for (const id of next.nodes) for (const wy of waysAt.get(id)) if (!chosen.has(wy)) frontier.add(wy)
+    }
+    ways = ways.filter((wy) => chosen.has(wy))
   }
 
   // Re-number OSM node ids to small integers.

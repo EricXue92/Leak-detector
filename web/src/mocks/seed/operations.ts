@@ -31,9 +31,9 @@ export interface CorrelationExtra {
 }
 
 const LEAK_PLAN: Record<string, LeakStatus[]> = {
-  prj_rtm: ['confirmed', 'suspected', 'confirmed', 'repaired', 'suspected', 'confirmed', 'repaired', 'suspected', 'dismissed', 'repaired'],
-  prj_dlf: ['confirmed', 'suspected', 'repaired'],
-  prj_sgp: ['suspected', 'confirmed', 'repaired'],
+  prj_mkk: ['confirmed', 'suspected', 'confirmed', 'repaired', 'suspected', 'confirmed', 'repaired', 'suspected', 'dismissed', 'repaired'],
+  prj_wch: ['confirmed', 'suspected', 'repaired'],
+  prj_twn: ['suspected', 'confirmed', 'repaired'],
 }
 
 export const ref = (u: User): UserRef => ({ id: u.id, name: u.name, avatarUrl: u.avatarUrl })
@@ -306,7 +306,7 @@ export function seedOperations(
   // ------------------------------------------------- other correlations
   for (const project of projects) {
     const pool = devices.filter((d) => d.projectId === project.id && d.lifecycle === 'active' && d.type !== 'pressure_logger')
-    const want = project.id === 'prj_rtm' ? 16 : 5
+    const want = project.id === 'prj_mkk' ? 16 : 5
     let made = 0
     for (const a of rng.shuffle(pool)) {
       if (made >= want) break
@@ -317,7 +317,7 @@ export function seedOperations(
       made += 1
       seq.corr += 1
       const failed = made % 9 === 0
-      const pending = made === 2 && project.id === 'prj_rtm'
+      const pending = made === 2 && project.id === 'prj_mkk'
       const confidence = rng.int(6, 44)
       const dA = round(route.lengthM * rng.float(0.1, 0.9), 1)
       const created = now - rng.int(2, 26 * 24) * HOUR
@@ -363,7 +363,7 @@ export function seedOperations(
     }
   }
   // A tamper alarm that is still open puts its device in alarm too.
-  const tamperTarget = devices.find((d) => d.projectId === 'prj_rtm' && d.status === 'normal' && !usedDevices.has(d.id))
+  const tamperTarget = devices.find((d) => d.projectId === 'prj_mkk' && d.status === 'normal' && !usedDevices.has(d.id))
   if (tamperTarget) {
     tamperTarget.status = 'alarm'
     addAlarm({ projectId: tamperTarget.projectId, type: 'tamper', severity: 'critical', status: 'open', message: `${tamperTarget.name} was moved from its mounting position`, device: devRef(tamperTarget), location: { ...tamperTarget.location }, occurredAt: iso(now - 95 * MIN), acknowledgedBy: null, acknowledgedAt: null, resolvedAt: null, assignee: null, leakPointId: null, value: null, threshold: null, note: null })
