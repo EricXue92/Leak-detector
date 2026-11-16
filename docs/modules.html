@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeakDoc 功能模块</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #1b2430;
+    --muted: #5d6b7c;
+    --line: #dfe5ec;
+    --ink: #1f3a5f;
+    --ink-soft: #e8eef6;
+    --done: #1a7f4e;
+    --done-soft: #e3f4ea;
+    --todo: #9a6200;
+    --todo-soft: #fbf0d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11161d;
+      --card: #1a212b;
+      --text: #e6ebf1;
+      --muted: #97a4b4;
+      --line: #2b3542;
+      --ink: #9dbbe3;
+      --ink-soft: #223046;
+      --done: #6fcf9b;
+      --done-soft: #173325;
+      --todo: #e5b453;
+      --todo-soft: #3a2e12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; }
+  .lead { font-size: 17px; color: var(--muted); margin: 0; max-width: 46em; }
+  h2 {
+    font-size: 20px;
+    margin: 44px 0 14px;
+    padding-left: 12px;
+    border-left: 4px solid var(--ink);
+    line-height: 1.3;
+  }
+  h2 small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+
+  /* 业务主线 */
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .flow li {
+    flex: 1 1 140px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .flow .n {
+    display: inline-block;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+    color: var(--ink);
+    font-size: 13px; font-weight: 600;
+    text-align: center; line-height: 22px;
+    margin-bottom: 6px;
+  }
+  .flow b { display: block; font-size: 15px; }
+  .flow span.d { font-size: 13.5px; color: var(--muted); line-height: 1.5; display: block; }
+
+  /* 模块卡片 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card h3 { font-size: 17px; margin: 0 0 4px; }
+  .card p { margin: 0 0 8px; color: var(--muted); font-size: 14.5px; }
+  .card ul { margin: 0; padding-left: 18px; font-size: 14.5px; }
+  .card li { margin: 2px 0; }
+
+  /* 表格 */
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 500; font-size: 13.5px; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .tag.done { background: var(--done-soft); color: var(--done); }
+  .tag.todo { background: var(--todo-soft); color: var(--todo); }
+  footer { margin-top: 40px; font-size: 13.5px; color: var(--muted); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>LeakDoc 功能模块</h1>
+  <p class="lead">LeakDoc 是供水管网的声学检漏平台：装在阀门、消火栓上的记录仪 24 小时监听管道，平台据此定位漏点，并一路跟踪到修好为止。</p>
+
+  <h2>业务主线 <small>一个漏点从发现到修复</small></h2>
+  <ol class="flow">
+    <li><span class="n">1</span><b>监听</b><span class="d">传感器录音并上传噪声数据</span></li>
+    <li><span class="n">2</span><b>定位</b><span class="d">比对两台传感器的录音，算出漏点位置</span></li>
+    <li><span class="n">3</span><b>报警</b><span class="d">发现异常，通知相关人员</span></li>
+    <li><span class="n">4</span><b>漏点</b><span class="d">登记为疑似，现场核实后确认</span></li>
+    <li><span class="n">5</span><b>工单</b><span class="d">派人排查、维修、复测</span></li>
+    <li><span class="n">6</span><b>修复</b><span class="d">漏点关闭，结果进入报表</span></li>
+  </ol>
+
+  <h2>总览</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>总览</h3>
+      <p>打开平台先看到的一页，回答“现在情况怎么样”。</p>
+      <ul>
+        <li>传感器和漏点的状态分布</li>
+        <li>管网地图</li>
+        <li>待处理的报警</li>
+        <li>近 30 天漏点趋势</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>监测 <small>看数据、找漏点</small></h2>
+  <div class="grid">
+    <div class="card">
+      <h3>传感器</h3>
+      <p>每台传感器在哪里、最近上报了什么。</p>
+      <ul>
+        <li>地图和列表联动</li>
+        <li>噪声、电量、信号等趋势曲线</li>
+        <li>录音在线播放和下载</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>相关分析</h3>
+      <p>两台传感器听到同一处漏水声有时间差，据此算出漏点位置。</p>
+      <ul>
+        <li>查看相关曲线和频谱</li>
+        <li>调整滤波和管段参数后重算</li>
+        <li>一键生成漏点</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>管网资产</h3>
+      <p>管网本身的档案，也为相关分析提供管材和管长。</p>
+      <ul>
+        <li>分区（DMA）、管线、阀门和消火栓</li>
+        <li>按材质、管龄、历史漏点给管线着色</li>
+        <li>传感器覆盖率</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>运维 <small>处理问题，直到闭环</small></h2>
+  <div class="grid">
+    <div class="card">
+      <h3>报警</h3>
+      <p>传感器上报漏水、故障、低电量时产生的报警。</p>
+      <ul>
+        <li>确认、指派负责人、解决</li>
+        <li>直接从报警创建工单</li>
+        <li>批量确认，导出 CSV</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>漏点</h3>
+      <p>跟踪每个漏点：疑似 → 已确认 → 已修复。</p>
+      <ul>
+        <li>由相关分析生成，也可手工登记</li>
+        <li>时间线记录每一步变化</li>
+        <li>记录置信度、估计漏量、所在管线</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>工单</h3>
+      <p>把检测结果变成现场工作。</p>
+      <ul>
+        <li>排查、维修、复测、设备维护四类</li>
+        <li>派单 → 处理 → 完成 → 验收</li>
+        <li>看板和列表两种视图，标出逾期</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>分析</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>报表</h3>
+      <p>一段时间内检漏工作做得怎么样。</p>
+      <ul>
+        <li>发现和修复的漏点数、平均修复时长、估算节水量</li>
+        <li>趋势图，分区和项目之间对比</li>
+        <li>导出，以及按周期自动生成的定时报表</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>管理 <small>管理员使用</small></h2>
+  <div class="grid">
+    <div class="card">
+      <h3>设备管理</h3>
+      <p>设备从入库到退役的全过程。</p>
+      <ul>
+        <li>登记设备，修改配置</li>
+        <li>向设备下发指令并跟踪执行结果</li>
+        <li>查看平台收到的原始数据</li>
+        <li>固件升级</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>用户与角色</h3>
+      <p>谁可以登录、能做什么。</p>
+      <ul>
+        <li>用户的添加、停用、重置密码</li>
+        <li>角色和权限矩阵</li>
+        <li>登录记录、密码策略</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>通知</h3>
+      <p>谁在什么时候收到什么消息。</p>
+      <ul>
+        <li>个人收件箱</li>
+        <li>通知规则、通道、模板</li>
+        <li>发送记录</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>组织与项目</h3>
+      <p>一个水务公司是一个组织，每片管网是一个项目。</p>
+      <ul>
+        <li>不同组织、项目的数据互相隔离</li>
+        <li>切换项目，全平台数据跟着切换</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>审计日志</h3>
+      <p>谁在什么时候做了什么。</p>
+      <ul>
+        <li>记录修改前后的值</li>
+        <li>只能查看，不能修改或删除</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>系统设置</h3>
+      <p>全平台的默认值。</p>
+      <ul>
+        <li>语言、时区、单位、地图默认视野</li>
+        <li>报警默认阈值</li>
+        <li>数据保留期、API 密钥</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>贯穿所有模块的能力</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><td>实时更新</td><td>设备上线、新报警、指令状态变化会自动推送到页面，不用手动刷新。</td></tr>
+      <tr><td>权限控制</td><td>菜单、页面和操作按钮都按角色权限显示。</td></tr>
+      <tr><td>多语言</td><td>English、简体中文、繁體中文。</td></tr>
+      <tr><td>主题</td><td>浅色和暗色两套。</td></tr>
+      <tr><td>统一的状态标识</td><td>蓝 = 正常，黄 = 休眠，灰 = 离线，红 = 报警；全站一致。</td></tr>
+    </table>
+  </div>
+
+  <h2>当前进度</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>部分</th><th>状态</th><th>说明</th></tr>
+      <tr><td>前端</td><td><span class="tag done">已完成</span></td><td>以上全部页面已实现，靠浏览器内的模拟数据即可独立演示。</td></tr>
+      <tr><td>接口契约</td><td><span class="tag done">已完成</span></td><td>138 个接口，定义在 <code>docs/api/openapi.yaml</code>，前后端都以它为准。</td></tr>
+      <tr><td>后端</td><td><span class="tag todo">未开始</span></td><td>计划用 FastAPI + PostgreSQL，设备通过 MQTT 接入；路线见 <code>docs/architecture.md</code>。</td></tr>
+    </table>
+  </div>
+
+  <footer>依据 <code>web/src/app/nav.ts</code> 的导航结构和 <code>docs/architecture.md</code> 整理。</footer>
+
+</main>
+</body>
+</html>
