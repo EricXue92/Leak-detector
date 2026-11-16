@@ -39,7 +39,8 @@ async function signIn(page: Page) {
     localStorage.setItem('ld.ui', JSON.stringify({ state: { theme: 'light', locale: 'en', siderCollapsed: false, basemap: 'streets' }, version: 0 }))
   })
   await page.goto('/login')
-  await page.getByRole('button', { name: 'Fill in demo account' }).click()
+  await page.getByLabel('Email').fill('admin@leakdoc.io')
+  await page.getByLabel('Password').fill('demo1234')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 }

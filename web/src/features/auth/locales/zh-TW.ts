@@ -11,9 +11,6 @@ const zhTW: AuthStrings = {
     submit: '登入',
     failed: '電子郵件或密碼不正確',
     disabled: '此帳號已停用，請聯絡管理員。',
-    demoTitle: '示範帳號',
-    demoBody: '目前的預覽使用範例資料執行。',
-    demoUse: '填入示範帳號',
   },
   reset: {
     title: '重設密碼',

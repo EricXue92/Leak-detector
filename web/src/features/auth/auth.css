@@ -123,21 +123,6 @@
 .auth__card > p {
   margin-top: 4px;
 }
-.auth__demo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 28px;
-  padding: 12px 14px;
-  font-size: 13px;
-  border: 1px dashed var(--c-border-strong);
-  border-radius: var(--radius);
-}
-.auth__demo code {
-  font-family: inherit;
-  font-weight: 500;
-}
 
 @media (max-width: 900px) {
   .auth {
