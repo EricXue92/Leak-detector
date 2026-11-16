@@ -1,0 +1,48 @@
+.popcard {
+  width: 300px;
+  max-width: 100%;
+  font-size: 13px;
+}
+.popcard__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 10px 10px 14px;
+  border-bottom: 1px solid var(--c-border);
+}
+.popcard__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+}
+.popcard__sub {
+  margin-top: 2px;
+  color: var(--c-text-secondary);
+  font-size: 12px;
+}
+.popcard__rows {
+  margin: 0;
+  padding: 6px 14px;
+}
+.popcard__rows > div {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+}
+.popcard__rows dt {
+  color: var(--c-text-secondary);
+}
+.popcard__rows dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.popcard__actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px 12px;
+}

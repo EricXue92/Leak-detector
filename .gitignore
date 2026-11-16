@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Front end
+node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+
+# Browser automation output
+.playwright-mcp/
+
+# Local environment
+.env
+.env.local

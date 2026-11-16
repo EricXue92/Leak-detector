@@ -1,0 +1,213 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/*
+ * Colours come from src/theme/tokens.ts, written to :root as --c-* by applyPalette().
+ * Spacing is a 4px grid: use --s-1 … --s-8 rather than ad-hoc pixel values.
+ */
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --header-h: 56px;
+  --font: 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(zh-TW) {
+  --font: 'IBM Plex Sans', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text);
+  background: var(--c-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+a {
+  color: var(--c-normal-text);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 2px solid var(--c-normal);
+  outline-offset: 2px;
+}
+/* Numbers in tables and KPIs line up in columns. */
+.num,
+.ant-table-cell,
+.ant-statistic-content {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Layout primitives ---------- */
+.page {
+  padding: var(--s-5) var(--s-6) var(--s-8);
+  max-width: 1720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-height: calc(100vh - var(--header-h));
+}
+/* A page whose content fills the viewport (map workspaces). */
+.page--fill {
+  height: calc(100vh - var(--header-h));
+  min-height: 560px;
+  max-width: none;
+  padding-bottom: var(--s-5);
+}
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--c-border);
+  min-height: 48px;
+}
+.panel__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.panel__body {
+  padding: var(--s-4);
+}
+.panel__body--flush {
+  padding: 0;
+}
+.muted {
+  color: var(--c-text-secondary);
+}
+.faint {
+  color: var(--c-text-tertiary);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.row--between {
+  justify-content: space-between;
+}
+.row--wrap {
+  flex-wrap: wrap;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  gap: var(--s-4);
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* Table rows that open a detail view. */
+.row-clickable {
+  cursor: pointer;
+}
+.ant-table-wrapper .ant-table {
+  background: transparent;
+}
+
+/* MapLibre chrome matched to the theme. */
+.maplibregl-map {
+  font-family: var(--font);
+}
+.maplibregl-popup-content {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 0;
+  box-shadow: 0 6px 24px rgba(13, 28, 43, 0.18);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--c-surface);
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--c-surface);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--c-surface);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--c-surface);
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--c-surface) 70%, transparent) !important;
+  color: var(--c-text-secondary);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--c-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: var(--s-4);
+  }
+}

@@ -1,0 +1,116 @@
+.leaks__stages {
+  padding: var(--s-3) var(--s-4);
+}
+.leaks__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: var(--s-4);
+}
+.leaks__map,
+.leaks__list {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.leaks__map .panel__body {
+  flex: 1;
+  min-height: 0;
+}
+.leaks__list .panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.leaks__list .ant-pagination {
+  margin: 12px 0 !important;
+}
+.leaks__pick {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 8px 12px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-ink);
+  border-radius: 6px;
+  font-weight: 500;
+}
+.leaks__map--picking {
+  outline: 2px solid var(--c-ink);
+  outline-offset: -2px;
+}
+.leak-section {
+  margin-top: var(--s-5);
+}
+.leak-section__title {
+  margin: 0 0 var(--s-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-secondary);
+}
+.leak-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.leak-section__head .leak-section__title {
+  margin: 0;
+}
+.leak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+.leak-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.leak-wo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.leak-wo:last-child {
+  border-bottom: 0;
+}
+.leak-event__meta {
+  font-size: 12px;
+  color: var(--c-text-secondary);
+}
+.leak-event__note {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.leak-comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  align-items: flex-end;
+  margin-top: var(--s-3);
+}
+@media (max-width: 1100px) {
+  .page--fill:has(.leaks__body) {
+    height: auto;
+  }
+  .leaks__body {
+    grid-template-columns: 1fr;
+  }
+  .leaks__map {
+    height: 380px;
+  }
+}

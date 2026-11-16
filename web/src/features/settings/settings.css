@@ -1,0 +1,28 @@
+.settings__form {
+  max-width: 720px;
+}
+.settings__intro {
+  max-width: 720px;
+  margin-bottom: var(--s-4);
+  color: var(--c-text-secondary);
+}
+.settings__footer {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--c-border);
+}
+.settings__map {
+  height: 260px;
+  margin-top: var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2, 6px);
+  overflow: hidden;
+}
+.settings__secret {
+  display: block;
+  padding: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  word-break: break-all;
+  user-select: all;
+}

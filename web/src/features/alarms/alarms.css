@@ -1,0 +1,13 @@
+.alarm-row--accent > td:first-child {
+  box-shadow: inset 3px 0 0 var(--c-alarm);
+}
+.alarm-msg {
+  max-width: 420px;
+}
+.alarm-drawer__map {
+  height: 220px;
+  margin-bottom: var(--s-4);
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  overflow: hidden;
+}

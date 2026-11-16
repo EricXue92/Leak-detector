@@ -1,0 +1,149 @@
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--c-surface);
+}
+
+/* The hero keeps its dark ink surface in both themes. */
+.auth__hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 48px;
+  background: #12283f;
+  color: #e8eef4;
+}
+.auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  --c-ink: #e8eef4;
+  --c-on-ink: #12283f;
+}
+.auth__pitch {
+  max-width: 520px;
+}
+.auth__pitch h2 {
+  margin-top: 28px;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.auth__pitch p {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #a9bccd;
+  max-width: 54ch;
+}
+.auth__caption {
+  font-size: 13px;
+  color: #7f96ab;
+}
+.auth__art {
+  width: 100%;
+  height: auto;
+}
+.auth__curve {
+  fill: none;
+  stroke: #6fb1ff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: auth-draw 1.6s 0.2s ease-out forwards;
+}
+.auth__drop {
+  stroke: #f2645a;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0;
+  animation: auth-fade 0.4s 1.5s ease-out forwards;
+}
+.auth__pipe {
+  fill: #23425f;
+  stroke: #3b5d7d;
+}
+.auth__leak {
+  fill: #f2645a;
+  opacity: 0;
+  animation: auth-fade 0.4s 1.5s ease-out forwards;
+}
+.auth__logger rect {
+  fill: #e8eef4;
+}
+.auth__dim path {
+  stroke: #7f96ab;
+  stroke-width: 1;
+}
+.auth__dim text {
+  fill: #a9bccd;
+  font-size: 12px;
+  font-family: var(--font);
+}
+@keyframes auth-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes auth-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.auth__main {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 28px 48px;
+}
+.auth__tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.auth__card {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+.auth__card h1 {
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.auth__card > p {
+  margin-top: 4px;
+}
+.auth__demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 12px 14px;
+  font-size: 13px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+}
+.auth__demo code {
+  font-family: inherit;
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+  .auth__hero {
+    display: none;
+  }
+}

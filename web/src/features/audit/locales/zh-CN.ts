@@ -1,0 +1,47 @@
+import type { AuditStrings } from './en'
+
+const zhCN: AuditStrings = {
+  title: '审计日志',
+  description: '谁在什么时候做了什么。记录不可修改或删除。',
+  exportFile: '审计日志',
+  count_one: '{{count}} 条记录',
+  count_other: '{{count}} 条记录',
+  filters: {
+    action: '操作',
+    resourceType: '对象类型',
+    actor: '操作人',
+    search: '搜索摘要、对象或人员',
+  },
+  columns: {
+    time: '时间',
+    actor: '操作人',
+    action: '操作',
+    object: '对象',
+    summary: '摘要',
+    ip: 'IP 地址',
+  },
+  system: '系统',
+  changes: { field: '字段', before: '修改前', after: '修改后' },
+  resourceTypes: {
+    device: '设备',
+    user: '用户',
+    leak_point: '漏点',
+    work_order: '工单',
+    alarm: '报警',
+    notification_rule: '通知规则',
+    project: '项目',
+    organization: '组织',
+    settings: '设置',
+    command: '指令',
+    report: '报告',
+    session: '会话',
+    pipe: '管道',
+    zone: '分区',
+    asset: '资产',
+    role: '角色',
+    firmware: '固件',
+  },
+  empty: '还没有任何操作记录',
+  emptyHint: '人员和系统所做的变更会实时出现在这里。',
+}
+export default zhCN

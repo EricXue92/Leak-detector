@@ -1,0 +1,83 @@
+.ntf-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ntf-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-text);
+}
+.ntf-unread {
+  font-weight: 600;
+}
+.ntf-channels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+.ntf-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.ntf-channel-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ntf-templates {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+.ntf-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--s-4);
+}
+.ntf-var {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ntf-var:hover {
+  background: var(--c-surface-subtle);
+}
+.ntf-var code {
+  font-size: 12px;
+}
+.ntf-preview {
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ntf-preview__subject {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+@media (max-width: 1100px) {
+  .ntf-channels-grid,
+  .ntf-templates,
+  .ntf-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

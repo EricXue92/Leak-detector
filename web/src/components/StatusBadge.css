@@ -1,0 +1,57 @@
+.glyph {
+  flex: none;
+  display: inline-block;
+  vertical-align: -2px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
+}
+.status--pill {
+  padding: 1px 9px 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.status--pill.status--normal {
+  background: var(--c-normal-bg);
+  color: var(--c-normal-text);
+}
+.status--pill.status--sleep {
+  background: var(--c-sleep-bg);
+  color: var(--c-sleep-text);
+}
+.status--pill.status--offline {
+  background: var(--c-offline-bg);
+  color: var(--c-offline-text);
+}
+.status--pill.status--alarm {
+  background: var(--c-alarm-bg);
+  color: var(--c-alarm-text);
+}
+.status--pill.status--ok {
+  background: var(--c-ok-bg);
+  color: var(--c-ok-text);
+}
+/* Inside a tinted pill the glyph's knock-out colour is the pill background. */
+.status--pill .glyph {
+  --c-surface: transparent;
+}
+.status--plain {
+  color: var(--c-text);
+}
+.enum-tag {
+  display: inline-block;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--c-text-secondary);
+  background: var(--c-surface-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  white-space: nowrap;
+}

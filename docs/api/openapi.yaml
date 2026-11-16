@@ -1,0 +1,4135 @@
+openapi: 3.1.0
+info:
+  title: Leak Detector Platform API
+  version: 1.0.0
+  description: |
+    Water pipe leak sensor monitoring platform. This file is the single source of truth for the API.
+
+    Conventions. All times are UTC ISO 8601 (date-time); coordinates are WGS-84; IDs are strings.
+    List endpoints return `{items, total, page, pageSize}`; use `page` (from 1), `pageSize` (max 1000) and
+    `sort` (field name, prefix `-` for descending, e.g. `-lastSeenAt`). Errors use the `Error` schema
+    `{code, message, details?}` with HTTP 400, 401, 403, 404, 409 or 422.
+
+    Realtime. `GET /ws` upgrades to a WebSocket. Each message is `{type, occurredAt, data}` where `type` is a
+    `RealtimeEventType`; see the `RealtimeEvent` schema.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: "Auth"
+  - name: "Organizations"
+  - name: "Devices"
+  - name: "Device Communication"
+  - name: "Dashboard"
+  - name: "Correlation"
+  - name: "Alarms"
+  - name: "Leak Points"
+  - name: "Work Orders"
+  - name: "Reports"
+  - name: "Users"
+  - name: "Notifications"
+  - name: "Audit"
+  - name: "Settings"
+  - name: "Search"
+  - name: "Network"
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      tags: ["Auth"]
+      summary: "Sign in with email and password"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: ["Auth"]
+      summary: "Exchange a refresh token for a new session"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RefreshRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: ["Auth"]
+      summary: "Sign out and revoke tokens"
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: ["Auth"]
+      summary: "Request a password reset email"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ForgotPasswordRequest'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /me:
+    get:
+      operationId: getMe
+      tags: ["Auth"]
+      summary: "Get the current user"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CurrentUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    patch:
+      operationId: updateMe
+      tags: ["Auth"]
+      summary: "Update the current user profile"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MeUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CurrentUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /me/password:
+    post:
+      operationId: changeMyPassword
+      tags: ["Auth"]
+      summary: "Change the current user password"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChangePasswordRequest'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /organizations:
+    get:
+      operationId: listOrganizations
+      tags: ["Organizations"]
+      summary: "List organizations"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrganizationPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createOrganization
+      tags: ["Organizations"]
+      summary: "Create organization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrganizationCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Organization'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /organizations/{organizationId}:
+    get:
+      operationId: getOrganization
+      tags: ["Organizations"]
+      summary: "Get organization"
+      parameters:
+        - {$ref: '#/components/parameters/OrganizationIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Organization'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateOrganization
+      tags: ["Organizations"]
+      summary: "Update organization"
+      parameters:
+        - {$ref: '#/components/parameters/OrganizationIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrganizationUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Organization'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteOrganization
+      tags: ["Organizations"]
+      summary: "Delete organization"
+      parameters:
+        - {$ref: '#/components/parameters/OrganizationIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /projects:
+    get:
+      operationId: listProjects
+      tags: ["Organizations"]
+      summary: "List projects"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {name: organizationId, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createProject
+      tags: ["Organizations"]
+      summary: "Create project"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Project'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: ["Organizations"]
+      summary: "Get project"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Project'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateProject
+      tags: ["Organizations"]
+      summary: "Update project"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Project'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteProject
+      tags: ["Organizations"]
+      summary: "Delete project"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /projects/{projectId}/members:
+    get:
+      operationId: listProjectMembers
+      tags: ["Organizations"]
+      summary: "List project members"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectMemberList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: setProjectMembers
+      tags: ["Organizations"]
+      summary: "Replace project members"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetProjectMembersRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectMemberList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /devices:
+    get:
+      operationId: listDevices
+      tags: ["Devices"]
+      summary: "List devices"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/DeviceStatus'}}, style: form, explode: true}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/DeviceType'}}, style: form, explode: true}
+        - {name: lifecycle, in: query, schema: {type: array, items: {$ref: '#/components/schemas/DeviceLifecycle'}}, style: form, explode: true}
+        - {name: groupId, in: query, schema: {type: string}}
+        - {name: networkType, in: query, schema: {$ref: '#/components/schemas/NetworkType'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DevicePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createDevice
+      tags: ["Devices"]
+      summary: "Create a device"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Device'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /devices/import:
+    post:
+      operationId: importDevices
+      tags: ["Devices"]
+      summary: "Import devices from a file"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file, projectId], properties: {file: {type: string, format: binary}, projectId: {type: string}}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /devices/map:
+    get:
+      operationId: listDeviceMapItems
+      tags: ["Devices"]
+      summary: "List lightweight devices for the map"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/DeviceStatus'}}, style: form, explode: true}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/DeviceType'}}, style: form, explode: true}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/DeviceMapItem'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /devices/stats:
+    get:
+      operationId: getDeviceStats
+      tags: ["Devices"]
+      summary: "Get device statistics"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceStats'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /devices/{deviceId}:
+    get:
+      operationId: getDevice
+      tags: ["Devices"]
+      summary: "Get a device"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Device'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateDevice
+      tags: ["Devices"]
+      summary: "Update a device"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Device'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteDevice
+      tags: ["Devices"]
+      summary: "Delete a device"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /devices/{deviceId}/telemetry:
+    get:
+      operationId: getDeviceTelemetry
+      tags: ["Devices"]
+      summary: "Get device telemetry time series"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+        - {name: metric, in: query, required: true, schema: {$ref: '#/components/schemas/TelemetryMetric'}}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: interval, in: query, schema: {type: string, enum: [raw, hour, day], default: raw}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TelemetrySeries'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /devices/{deviceId}/recordings:
+    get:
+      operationId: listDeviceRecordings
+      tags: ["Devices"]
+      summary: "List recordings of a device"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecordingPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /recordings/{recordingId}:
+    get:
+      operationId: getRecording
+      tags: ["Devices"]
+      summary: "Get a recording"
+      parameters:
+        - {$ref: '#/components/parameters/RecordingIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Recording'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /devices/{deviceId}/config:
+    get:
+      operationId: getDeviceConfig
+      tags: ["Devices"]
+      summary: "Get desired and reported device config"
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceConfig'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateDeviceConfig
+      tags: ["Devices"]
+      summary: "Write desired config"
+      description: "Writes the desired config and queues a set_config command."
+      parameters:
+        - {$ref: '#/components/parameters/DeviceIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceConfigValues'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceConfig'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /device-groups:
+    get:
+      operationId: listDeviceGroups
+      tags: ["Devices"]
+      summary: "List device groups"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/DeviceGroup'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createDeviceGroup
+      tags: ["Devices"]
+      summary: "Create a device group"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceGroupCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceGroup'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /device-groups/{groupId}:
+    patch:
+      operationId: updateDeviceGroup
+      tags: ["Devices"]
+      summary: "Update a device group"
+      parameters:
+        - {$ref: '#/components/parameters/GroupIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeviceGroupUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeviceGroup'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteDeviceGroup
+      tags: ["Devices"]
+      summary: "Delete a device group"
+      parameters:
+        - {$ref: '#/components/parameters/GroupIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /commands:
+    get:
+      operationId: listCommands
+      tags: ["Device Communication"]
+      summary: "List commands"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: deviceId, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/CommandStatus'}}, style: form, explode: true}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/CommandType'}}, style: form, explode: true}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommandPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createCommands
+      tags: ["Device Communication"]
+      summary: "Create commands for devices"
+      description: "Sleeping NB-IoT devices keep the command queued until their next uplink window."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateCommandsRequest'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateCommandsResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /commands/{commandId}:
+    get:
+      operationId: getCommand
+      tags: ["Device Communication"]
+      summary: "Get a command"
+      parameters:
+        - {$ref: '#/components/parameters/CommandIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Command'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /commands/{commandId}/cancel:
+    post:
+      operationId: cancelCommand
+      tags: ["Device Communication"]
+      summary: "Cancel a queued command"
+      parameters:
+        - {$ref: '#/components/parameters/CommandIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Command'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /uplink-messages:
+    get:
+      operationId: listUplinkMessages
+      tags: ["Device Communication"]
+      summary: "List uplink messages"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: deviceId, in: query, schema: {type: string}}
+        - {name: kind, in: query, schema: {type: array, items: {$ref: '#/components/schemas/UplinkKind'}}, style: form, explode: true}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UplinkMessagePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /firmware:
+    get:
+      operationId: listFirmware
+      tags: ["Device Communication"]
+      summary: "List firmware images"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Firmware'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: uploadFirmware
+      tags: ["Device Communication"]
+      summary: "Upload a firmware image"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file, version, deviceType], properties: {file: {type: string, format: binary}, version: {type: string}, deviceType: {$ref: '#/components/schemas/DeviceType'}, releaseNotes: {type: string}}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Firmware'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /firmware-rollouts:
+    get:
+      operationId: listFirmwareRollouts
+      tags: ["Device Communication"]
+      summary: "List firmware rollouts"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FirmwareRolloutPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createFirmwareRollout
+      tags: ["Device Communication"]
+      summary: "Start a firmware rollout"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FirmwareRolloutCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FirmwareRollout'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: ["Dashboard"]
+      summary: "Get dashboard summary"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DashboardSummary'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /correlations:
+    get:
+      operationId: listCorrelations
+      tags: ["Correlation"]
+      summary: "List correlations"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: deviceId, in: query, schema: {type: string}}
+        - {name: groupId, in: query, schema: {type: string}}
+        - {name: minConfidence, in: query, schema: {type: number}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/CorrelationStatus'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrelationPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createCorrelation
+      tags: ["Correlation"]
+      summary: "Run a correlation"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CorrelationCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrelationDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /correlations/{correlationId}:
+    get:
+      operationId: getCorrelation
+      tags: ["Correlation"]
+      summary: "Get correlation detail"
+      parameters:
+        - {$ref: '#/components/parameters/CorrelationIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrelationDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateCorrelation
+      tags: ["Correlation"]
+      summary: "Update inputs and recompute"
+      parameters:
+        - {$ref: '#/components/parameters/CorrelationIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CorrelationUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrelationDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteCorrelation
+      tags: ["Correlation"]
+      summary: "Delete a correlation"
+      parameters:
+        - {$ref: '#/components/parameters/CorrelationIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /correlations/{correlationId}/leak-point:
+    post:
+      operationId: createLeakPointFromCorrelation
+      tags: ["Correlation"]
+      summary: "Create a leak point from a correlation"
+      parameters:
+        - {$ref: '#/components/parameters/CorrelationIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeakPointFromCorrelationRequest'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPoint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /pipe-materials:
+    get:
+      operationId: listPipeMaterials
+      tags: ["Correlation"]
+      summary: "List pipe materials with typical sound velocity"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/PipeMaterialInfo'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /alarms:
+    get:
+      operationId: listAlarms
+      tags: ["Alarms"]
+      summary: "List alarms"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: severity, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AlarmSeverity'}}, style: form, explode: true}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AlarmStatus'}}, style: form, explode: true}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AlarmType'}}, style: form, explode: true}
+        - {name: deviceId, in: query, schema: {type: string}}
+        - {name: assigneeId, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AlarmPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /alarms/bulk-acknowledge:
+    post:
+      operationId: bulkAcknowledgeAlarms
+      tags: ["Alarms"]
+      summary: "Acknowledge several alarms"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BulkAcknowledgeRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdatedCount'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /alarms/{alarmId}:
+    get:
+      operationId: getAlarm
+      tags: ["Alarms"]
+      summary: "Get an alarm"
+      parameters:
+        - {$ref: '#/components/parameters/AlarmIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Alarm'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /alarms/{alarmId}/acknowledge:
+    post:
+      operationId: acknowledgeAlarm
+      tags: ["Alarms"]
+      summary: "Acknowledge an alarm"
+      parameters:
+        - {$ref: '#/components/parameters/AlarmIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AlarmNoteRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Alarm'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /alarms/{alarmId}/resolve:
+    post:
+      operationId: resolveAlarm
+      tags: ["Alarms"]
+      summary: "Resolve an alarm"
+      parameters:
+        - {$ref: '#/components/parameters/AlarmIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AlarmNoteRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Alarm'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /alarms/{alarmId}/assign:
+    post:
+      operationId: assignAlarm
+      tags: ["Alarms"]
+      summary: "Assign or unassign an alarm"
+      parameters:
+        - {$ref: '#/components/parameters/AlarmIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssignAlarmRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Alarm'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /leak-points:
+    get:
+      operationId: listLeakPoints
+      tags: ["Leak Points"]
+      summary: "List leak points"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/LeakStatus'}}, style: form, explode: true}
+        - {name: source, in: query, schema: {type: array, items: {$ref: '#/components/schemas/LeakSource'}}, style: form, explode: true}
+        - {name: assigneeId, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPointPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createLeakPoint
+      tags: ["Leak Points"]
+      summary: "Create a leak point"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeakPointCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPoint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /leak-points/{leakPointId}:
+    get:
+      operationId: getLeakPoint
+      tags: ["Leak Points"]
+      summary: "Get a leak point"
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPoint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateLeakPoint
+      tags: ["Leak Points"]
+      summary: "Update a leak point"
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeakPointUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPoint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteLeakPoint
+      tags: ["Leak Points"]
+      summary: "Delete a leak point"
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /leak-points/{leakPointId}/transition:
+    post:
+      operationId: transitionLeakPoint
+      tags: ["Leak Points"]
+      summary: "Change leak point status"
+      description: "Valid transitions: suspected to confirmed or dismissed; confirmed to repaired or dismissed; repaired to confirmed (re-test failed). Others return 409."
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LeakPointTransitionRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPoint'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /leak-points/{leakPointId}/events:
+    get:
+      operationId: listLeakPointEvents
+      tags: ["Leak Points"]
+      summary: "List leak point events"
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/LeakPointEvent'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addLeakPointComment
+      tags: ["Leak Points"]
+      summary: "Add a comment to a leak point"
+      parameters:
+        - {$ref: '#/components/parameters/LeakPointIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommentRequest'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeakPointEvent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /work-orders:
+    get:
+      operationId: listWorkOrders
+      tags: ["Work Orders"]
+      summary: "List work orders"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/WorkOrderStatus'}}, style: form, explode: true}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/WorkOrderType'}}, style: form, explode: true}
+        - {name: priority, in: query, schema: {type: array, items: {$ref: '#/components/schemas/WorkOrderPriority'}}, style: form, explode: true}
+        - {name: assigneeId, in: query, schema: {type: string}}
+        - {name: leakPointId, in: query, schema: {type: string}}
+        - {name: overdue, in: query, schema: {type: boolean}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createWorkOrder
+      tags: ["Work Orders"]
+      summary: "Create a work order"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /work-orders/{workOrderId}:
+    get:
+      operationId: getWorkOrder
+      tags: ["Work Orders"]
+      summary: "Get a work order"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateWorkOrder
+      tags: ["Work Orders"]
+      summary: "Update a work order"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteWorkOrder
+      tags: ["Work Orders"]
+      summary: "Delete a work order"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /work-orders/{workOrderId}/transition:
+    post:
+      operationId: transitionWorkOrder
+      tags: ["Work Orders"]
+      summary: "Change work order status"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderTransitionRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrder'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /work-orders/{workOrderId}/activities:
+    get:
+      operationId: listWorkOrderActivities
+      tags: ["Work Orders"]
+      summary: "List work order activities"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/WorkOrderActivity'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addWorkOrderActivity
+      tags: ["Work Orders"]
+      summary: "Add a comment or field report"
+      parameters:
+        - {$ref: '#/components/parameters/WorkOrderIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderActivityCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderActivity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /attachments:
+    post:
+      operationId: uploadAttachment
+      tags: ["Work Orders"]
+      summary: "Upload an attachment"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file], properties: {file: {type: string, format: binary}}}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Attachment'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /reports/overview:
+    get:
+      operationId: getReportOverview
+      tags: ["Reports"]
+      summary: "Get report overview"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: interval, in: query, schema: {type: string, enum: [day, week, month], default: day}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportOverview'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /report-exports:
+    get:
+      operationId: listReportExports
+      tags: ["Reports"]
+      summary: "List report exports"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportExportPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createReportExport
+      tags: ["Reports"]
+      summary: "Request a report export"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportExportCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportExport'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /report-schedules:
+    get:
+      operationId: listReportSchedules
+      tags: ["Reports"]
+      summary: "List report schedules"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/ReportSchedule'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createReportSchedule
+      tags: ["Reports"]
+      summary: "Create a report schedule"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportScheduleCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportSchedule'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /report-schedules/{scheduleId}:
+    patch:
+      operationId: updateReportSchedule
+      tags: ["Reports"]
+      summary: "Update a report schedule"
+      parameters:
+        - {$ref: '#/components/parameters/ScheduleIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportScheduleUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReportSchedule'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteReportSchedule
+      tags: ["Reports"]
+      summary: "Delete a report schedule"
+      parameters:
+        - {$ref: '#/components/parameters/ScheduleIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /users:
+    get:
+      operationId: listUsers
+      tags: ["Users"]
+      summary: "List users"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {name: role, in: query, schema: {type: array, items: {$ref: '#/components/schemas/RoleKey'}}, style: form, explode: true}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/UserStatus'}}, style: form, explode: true}
+        - {name: organizationId, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createUser
+      tags: ["Users"]
+      summary: "Create a user"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /users/stats:
+    get:
+      operationId: getUserStats
+      tags: ["Users"]
+      summary: "Get user statistics"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserStats'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: ["Users"]
+      summary: "Get a user"
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateUser
+      tags: ["Users"]
+      summary: "Update a user"
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteUser
+      tags: ["Users"]
+      summary: "Delete a user"
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /users/{userId}/reset-password:
+    post:
+      operationId: resetUserPassword
+      tags: ["Users"]
+      summary: "Send a password reset to a user"
+      parameters:
+        - {$ref: '#/components/parameters/UserIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: ["Users"]
+      summary: "List permissions"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Permission'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /roles:
+    get:
+      operationId: listRoles
+      tags: ["Users"]
+      summary: "List roles"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/Role'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createRole
+      tags: ["Users"]
+      summary: "Create a custom role"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Role'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /roles/{roleId}:
+    patch:
+      operationId: updateRole
+      tags: ["Users"]
+      summary: "Update a role"
+      parameters:
+        - {$ref: '#/components/parameters/RoleIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RoleUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Role'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteRole
+      tags: ["Users"]
+      summary: "Delete a custom role"
+      parameters:
+        - {$ref: '#/components/parameters/RoleIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /login-logs:
+    get:
+      operationId: listLoginLogs
+      tags: ["Users"]
+      summary: "List login logs"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: userId, in: query, schema: {type: string}}
+        - {name: success, in: query, schema: {type: boolean}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginLogPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /security/password-policy:
+    get:
+      operationId: getPasswordPolicy
+      tags: ["Users"]
+      summary: "Get the password policy"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PasswordPolicy'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    put:
+      operationId: updatePasswordPolicy
+      tags: ["Users"]
+      summary: "Update the password policy"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PasswordPolicy'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PasswordPolicy'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: ["Notifications"]
+      summary: "List notifications of the current user"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: read, in: query, schema: {type: boolean}}
+        - {name: severity, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AlarmSeverity'}}, style: form, explode: true}
+        - {name: eventType, in: query, schema: {type: array, items: {$ref: '#/components/schemas/NotificationEventType'}}, style: form, explode: true}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /notifications/stats:
+    get:
+      operationId: getNotificationStats
+      tags: ["Notifications"]
+      summary: "Get notification counts"
+      parameters:
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationStats'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: ["Notifications"]
+      summary: "Mark all notifications as read"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UpdatedCount'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      tags: ["Notifications"]
+      summary: "Mark a notification as read"
+      parameters:
+        - {$ref: '#/components/parameters/NotificationIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Notification'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /notification-rules:
+    get:
+      operationId: listNotificationRules
+      tags: ["Notifications"]
+      summary: "List notification rules"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/NotificationRule'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createNotificationRule
+      tags: ["Notifications"]
+      summary: "Create a notification rule"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationRuleCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationRule'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /notification-rules/{ruleId}:
+    patch:
+      operationId: updateNotificationRule
+      tags: ["Notifications"]
+      summary: "Update a notification rule"
+      parameters:
+        - {$ref: '#/components/parameters/RuleIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationRuleUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationRule'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteNotificationRule
+      tags: ["Notifications"]
+      summary: "Delete a notification rule"
+      parameters:
+        - {$ref: '#/components/parameters/RuleIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /notification-channels:
+    get:
+      operationId: listNotificationChannels
+      tags: ["Notifications"]
+      summary: "List notification channels"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/NotificationChannel'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /notification-channels/{type}:
+    put:
+      operationId: updateNotificationChannel
+      tags: ["Notifications"]
+      summary: "Update a notification channel"
+      parameters:
+        - {$ref: '#/components/parameters/TypePath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationChannelUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationChannel'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /notification-channels/{type}/test:
+    post:
+      operationId: testNotificationChannel
+      tags: ["Notifications"]
+      summary: "Send a test message"
+      parameters:
+        - {$ref: '#/components/parameters/TypePath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationChannelTestRequest'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationChannelTestResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /notification-templates:
+    get:
+      operationId: listNotificationTemplates
+      tags: ["Notifications"]
+      summary: "List notification templates"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/NotificationTemplate'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /notification-templates/{templateId}:
+    put:
+      operationId: updateNotificationTemplate
+      tags: ["Notifications"]
+      summary: "Update a notification template"
+      parameters:
+        - {$ref: '#/components/parameters/TemplateIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationTemplateUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationTemplate'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /notification-deliveries:
+    get:
+      operationId: listNotificationDeliveries
+      tags: ["Notifications"]
+      summary: "List notification deliveries"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: channel, in: query, schema: {$ref: '#/components/schemas/NotificationChannelType'}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/DeliveryStatus'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationDeliveryPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: ["Audit"]
+      summary: "List audit logs"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: actorId, in: query, schema: {type: string}}
+        - {name: action, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AuditAction'}}, style: form, explode: true}
+        - {name: resourceType, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditLogPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /settings:
+    get:
+      operationId: getSettings
+      tags: ["Settings"]
+      summary: "Get system settings"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    put:
+      operationId: updateSettings
+      tags: ["Settings"]
+      summary: "Update system settings"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemSettingsUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api-keys:
+    get:
+      operationId: listApiKeys
+      tags: ["Settings"]
+      summary: "List API keys"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/ApiKey'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createApiKey
+      tags: ["Settings"]
+      summary: "Create an API key"
+      description: "The secret is only returned in this response."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApiKeyCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiKeyCreated'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /api-keys/{apiKeyId}:
+    delete:
+      operationId: deleteApiKey
+      tags: ["Settings"]
+      summary: "Revoke an API key"
+      parameters:
+        - {$ref: '#/components/parameters/ApiKeyIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /search:
+    get:
+      operationId: globalSearch
+      tags: ["Search"]
+      summary: "Search across resources"
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/ProjectId'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /zones:
+    get:
+      operationId: listZones
+      tags: ["Network"]
+      summary: "List zones"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/ZoneType'}}, style: form, explode: true}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ZonePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createZone
+      tags: ["Network"]
+      summary: "Create a zone"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ZoneCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Zone'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /zones/{zoneId}:
+    get:
+      operationId: getZone
+      tags: ["Network"]
+      summary: "Get a zone"
+      parameters:
+        - {$ref: '#/components/parameters/ZoneIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Zone'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateZone
+      tags: ["Network"]
+      summary: "Update a zone"
+      parameters:
+        - {$ref: '#/components/parameters/ZoneIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ZoneUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Zone'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteZone
+      tags: ["Network"]
+      summary: "Delete a zone"
+      parameters:
+        - {$ref: '#/components/parameters/ZoneIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /pipes:
+    get:
+      operationId: listPipes
+      tags: ["Network"]
+      summary: "List pipes"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: material, in: query, schema: {type: array, items: {$ref: '#/components/schemas/PipeMaterial'}}, style: form, explode: true}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/PipeStatus'}}, style: form, explode: true}
+        - {name: minDiameterMm, in: query, schema: {type: number}}
+        - {name: maxDiameterMm, in: query, schema: {type: number}}
+        - {name: installedBefore, in: query, schema: {type: integer}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PipePage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createPipe
+      tags: ["Network"]
+      summary: "Create a pipe"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PipeCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pipe'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /pipes/map:
+    get:
+      operationId: listPipeMapItems
+      tags: ["Network"]
+      summary: "List lightweight pipes for the map"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [items], properties: {items: {type: array, items: {$ref: '#/components/schemas/PipeMapItem'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /pipes/{pipeId}:
+    get:
+      operationId: getPipe
+      tags: ["Network"]
+      summary: "Get a pipe"
+      parameters:
+        - {$ref: '#/components/parameters/PipeIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pipe'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updatePipe
+      tags: ["Network"]
+      summary: "Update a pipe"
+      parameters:
+        - {$ref: '#/components/parameters/PipeIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PipeUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pipe'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deletePipe
+      tags: ["Network"]
+      summary: "Delete a pipe"
+      parameters:
+        - {$ref: '#/components/parameters/PipeIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /assets:
+    get:
+      operationId: listAssets
+      tags: ["Network"]
+      summary: "List network assets"
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {$ref: '#/components/parameters/Sort'}
+        - {$ref: '#/components/parameters/Q'}
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/From'}
+        - {$ref: '#/components/parameters/To'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+        - {name: type, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AssetType'}}, style: form, explode: true}
+        - {name: status, in: query, schema: {type: array, items: {$ref: '#/components/schemas/AssetStatus'}}, style: form, explode: true}
+        - {name: hasDevice, in: query, schema: {type: boolean}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAssetPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createAsset
+      tags: ["Network"]
+      summary: "Create a network asset"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NetworkAssetCreate'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAsset'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /assets/{assetId}:
+    get:
+      operationId: getAsset
+      tags: ["Network"]
+      summary: "Get a network asset"
+      parameters:
+        - {$ref: '#/components/parameters/AssetIdPath'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAsset'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: updateAsset
+      tags: ["Network"]
+      summary: "Update a network asset"
+      parameters:
+        - {$ref: '#/components/parameters/AssetIdPath'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NetworkAssetUpdate'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkAsset'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+    delete:
+      operationId: deleteAsset
+      tags: ["Network"]
+      summary: "Delete a network asset"
+      parameters:
+        - {$ref: '#/components/parameters/AssetIdPath'}
+      responses:
+        '204':
+          description: No Content
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /network/stats:
+    get:
+      operationId: getNetworkStats
+      tags: ["Network"]
+      summary: "Get network statistics"
+      parameters:
+        - {$ref: '#/components/parameters/ProjectId'}
+        - {$ref: '#/components/parameters/ZoneIdFilter'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkStats'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /network/import:
+    post:
+      operationId: importNetwork
+      tags: ["Network"]
+      summary: "Import network data (GeoJSON or zipped Shapefile)"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file, projectId, layer], properties: {file: {type: string, format: binary}, projectId: {type: string}, layer: {type: string, enum: [pipes, zones, assets]}}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportResult'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /network/route:
+    get:
+      operationId: getNetworkRoute
+      tags: ["Network"]
+      summary: "Find the pipeline route between two sensors"
+      description: "Traces the network between two sensors to prefill correlation pipe segments."
+      parameters:
+        - {name: fromDeviceId, in: query, required: true, schema: {type: string}}
+        - {name: toDeviceId, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NetworkRoute'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number, starting at 1.
+      schema: {type: integer, minimum: 1, default: 1}
+    PageSize:
+      name: pageSize
+      in: query
+      description: Items per page.
+      schema: {type: integer, minimum: 1, maximum: 1000, default: 20}
+    Sort:
+      name: sort
+      in: query
+      description: 'Sort field; prefix with - for descending, e.g. -lastSeenAt.'
+      schema: {type: string}
+    Q:
+      name: q
+      in: query
+      description: Fuzzy search text.
+      schema: {type: string}
+    ProjectId:
+      name: projectId
+      in: query
+      description: Filter by project. Defaults to all projects visible to the current user.
+      schema: {type: string}
+    ZoneIdFilter:
+      name: zoneId
+      in: query
+      description: Filter by zone (DMA).
+      schema: {type: string}
+    From:
+      name: from
+      in: query
+      description: Range start (UTC).
+      schema: {type: string, format: date-time}
+    To:
+      name: to
+      in: query
+      description: Range end (UTC).
+      schema: {type: string, format: date-time}
+    OrganizationIdPath: {name: organizationId, in: path, required: true, schema: {type: string}}
+    ProjectIdPath: {name: projectId, in: path, required: true, schema: {type: string}}
+    DeviceIdPath: {name: deviceId, in: path, required: true, schema: {type: string}}
+    RecordingIdPath: {name: recordingId, in: path, required: true, schema: {type: string}}
+    GroupIdPath: {name: groupId, in: path, required: true, schema: {type: string}}
+    CommandIdPath: {name: commandId, in: path, required: true, schema: {type: string}}
+    CorrelationIdPath: {name: correlationId, in: path, required: true, schema: {type: string}}
+    AlarmIdPath: {name: alarmId, in: path, required: true, schema: {type: string}}
+    LeakPointIdPath: {name: leakPointId, in: path, required: true, schema: {type: string}}
+    WorkOrderIdPath: {name: workOrderId, in: path, required: true, schema: {type: string}}
+    ScheduleIdPath: {name: scheduleId, in: path, required: true, schema: {type: string}}
+    UserIdPath: {name: userId, in: path, required: true, schema: {type: string}}
+    RoleIdPath: {name: roleId, in: path, required: true, schema: {type: string}}
+    NotificationIdPath: {name: notificationId, in: path, required: true, schema: {type: string}}
+    RuleIdPath: {name: ruleId, in: path, required: true, schema: {type: string}}
+    TypePath: {name: type, in: path, required: true, schema: {$ref: '#/components/schemas/NotificationChannelType'}}
+    TemplateIdPath: {name: templateId, in: path, required: true, schema: {type: string}}
+    ApiKeyIdPath: {name: apiKeyId, in: path, required: true, schema: {type: string}}
+    ZoneIdPath: {name: zoneId, in: path, required: true, schema: {type: string}}
+    PipeIdPath: {name: pipeId, in: path, required: true, schema: {type: string}}
+    AssetIdPath: {name: assetId, in: path, required: true, schema: {type: string}}
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Not allowed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: State conflict
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    DeviceStatus:
+      type: string
+      enum: [normal, sleep, offline, alarm]
+    DeviceType:
+      type: string
+      enum: [noise_logger, correlating_logger, hydrophone, pressure_logger]
+    DeviceLifecycle:
+      type: string
+      enum: [in_stock, active, maintenance, retired]
+    NetworkType:
+      type: string
+      enum: [nb_iot, lte_m, lte_4g, lorawan]
+    InstallationPoint:
+      type: string
+      enum: [valve, hydrant, pipe, meter]
+    LeakStatus:
+      type: string
+      enum: [suspected, confirmed, repaired, dismissed]
+    LeakSource:
+      type: string
+      enum: [correlation, alarm, manual]
+    AlarmSeverity:
+      type: string
+      enum: [critical, warning, info]
+    AlarmStatus:
+      type: string
+      enum: [open, acknowledged, resolved]
+    AlarmType:
+      type: string
+      enum: [leak_suspected, noise_threshold, device_offline, battery_low, signal_weak, tamper, config_changed]
+    WorkOrderStatus:
+      type: string
+      enum: [open, assigned, in_progress, completed, verified, cancelled]
+    WorkOrderType:
+      type: string
+      enum: [inspection, repair, verification, device_maintenance]
+    WorkOrderPriority:
+      type: string
+      enum: [low, medium, high, urgent]
+    CommandType:
+      type: string
+      enum: [reboot, sync_time, request_upload, start_recording, set_config, wake, sleep, firmware_update, ping]
+    CommandStatus:
+      type: string
+      enum: [queued, sent, delivered, executed, failed, timeout, cancelled]
+    UplinkKind:
+      type: string
+      enum: [telemetry, heartbeat, alarm, recording, command_ack, config_report]
+    TelemetryMetric:
+      type: string
+      enum: [noise_level_db, leak_score, battery_pct, signal_dbm, temperature_c]
+    CorrelationStatus:
+      type: string
+      enum: [pending, completed, failed]
+    PipeMaterial:
+      type: string
+      enum: [pvc, pe, ductile_iron, cast_iron, steel, asbestos_cement, copper, concrete]
+    UserStatus:
+      type: string
+      enum: [active, disabled, invited]
+    RoleKey:
+      type: string
+      enum: [super_admin, org_admin, operator, technician, viewer]
+    NotificationChannelType:
+      type: string
+      enum: [email, sms, webhook, push]
+    NotificationEventType:
+      type: string
+      enum: [leak, alarm, device_status, battery, work_order, report, system]
+    DeliveryStatus:
+      type: string
+      enum: [pending, sent, failed]
+    Locale:
+      type: string
+      enum: [en, zh-CN, zh-TW]
+    UnitSystem:
+      type: string
+      enum: [metric, imperial]
+    Basemap:
+      type: string
+      enum: [streets, satellite]
+    ReportType:
+      type: string
+      enum: [leak_summary, device_health, work_order_summary, alarm_summary]
+    ReportFormat:
+      type: string
+      enum: [pdf, xlsx, csv]
+    ReportFrequency:
+      type: string
+      enum: [daily, weekly, monthly]
+    ExportStatus:
+      type: string
+      enum: [pending, ready, failed]
+    AuditAction:
+      type: string
+      enum: [create, update, delete, login, logout, command, export, transition, acknowledge]
+    RealtimeEventType:
+      type: string
+      enum: [device.status_changed, device.telemetry, alarm.created, alarm.updated, command.updated, leak_point.updated, work_order.updated, notification.created]
+    ZoneType:
+      type: string
+      enum: [dma, pressure_zone, supply_zone]
+    PipeStatus:
+      type: string
+      enum: [in_service, abandoned, planned]
+    AssetType:
+      type: string
+      enum: [valve, hydrant, meter, pump_station, reservoir, fitting]
+    AssetStatus:
+      type: string
+      enum: [in_service, out_of_service]
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        details: {type: object, additionalProperties: true}
+    GeoPoint:
+      description: "WGS-84 coordinate."
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: {type: number}
+        lng: {type: number}
+    Location:
+      type: object
+      required: [lat, lng, address]
+      properties:
+        lat: {type: number}
+        lng: {type: number}
+        address: {type: [string, 'null']}
+    UserRef:
+      type: object
+      required: [id, name, avatarUrl]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        avatarUrl: {type: [string, 'null']}
+    DeviceRef:
+      type: object
+      required: [id, name, serialNumber]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        serialNumber: {type: string}
+    TimeSeriesPoint:
+      type: object
+      required: [t, v]
+      properties:
+        t: {type: string, format: date-time}
+        v: {type: [number, 'null']}
+    OrganizationRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string}
+        name: {type: string}
+    ProjectRef:
+      type: object
+      required: [id, name, organizationId]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        organizationId: {type: string}
+    ImportResult:
+      type: object
+      required: [created, skipped, errors]
+      properties:
+        created: {type: integer}
+        skipped: {type: integer}
+        errors: {type: array, items: {type: object, required: [row, message], properties: {row: {type: integer}, message: {type: string}}}}
+    Attachment:
+      type: object
+      required: [id, name, url, contentType, sizeBytes, uploadedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        url: {type: string}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        uploadedAt: {type: string, format: date-time}
+    RealtimeEvent:
+      description: "Message pushed over GET /ws (WebSocket). Not referenced by HTTP operations."
+      type: object
+      required: [type, occurredAt, data]
+      properties:
+        type: {$ref: '#/components/schemas/RealtimeEventType'}
+        occurredAt: {type: string, format: date-time}
+        data: {type: object, additionalProperties: true}
+    User:
+      type: object
+      required: [id, email, name, phone, avatarUrl, role, roleName, status, organizationId, organizationName, projectIds, locale, timezone, lastLoginAt, mfaEnabled, createdAt]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        avatarUrl: {type: [string, 'null']}
+        role: {type: string, description: 'Role key. Built-in roles use the RoleKey values; custom roles have their own key (see GET /roles).'}
+        roleName: {type: string}
+        status: {$ref: '#/components/schemas/UserStatus'}
+        organizationId: {type: [string, 'null']}
+        organizationName: {type: [string, 'null']}
+        projectIds: {type: array, items: {type: string}}
+        locale: {$ref: '#/components/schemas/Locale'}
+        timezone: {type: string}
+        lastLoginAt: {type: [string, 'null'], format: date-time}
+        mfaEnabled: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    CurrentUser:
+      allOf:
+        - {$ref: '#/components/schemas/User'}
+        - {type: object, required: [permissions, organizations, projects], properties: {permissions: {type: array, items: {type: string}}, organizations: {type: array, items: {$ref: '#/components/schemas/OrganizationRef'}}, projects: {type: array, items: {$ref: '#/components/schemas/ProjectRef'}}}}
+    AuthSession:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, user]
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string}
+        expiresIn: {type: integer}
+        user: {$ref: '#/components/schemas/CurrentUser'}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string}
+        password: {type: string}
+        remember: {type: boolean}
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: {type: string}
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string}
+    MeUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        locale: {$ref: '#/components/schemas/Locale'}
+        timezone: {type: string}
+        avatarUrl: {type: [string, 'null']}
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: {type: string}
+        newPassword: {type: string}
+    UserCreate:
+      type: object
+      required: [email, name, role]
+      properties:
+        email: {type: string}
+        name: {type: string}
+        role: {type: string, description: 'Role key. Built-in roles use the RoleKey values; custom roles have their own key (see GET /roles).'}
+        phone: {type: string}
+        organizationId: {type: string}
+        projectIds: {type: array, items: {type: string}}
+        locale: {$ref: '#/components/schemas/Locale'}
+        timezone: {type: string}
+        sendInvite: {type: boolean}
+    UserUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        phone: {type: [string, 'null']}
+        role: {type: string, description: 'Role key. Built-in roles use the RoleKey values; custom roles have their own key (see GET /roles).'}
+        status: {$ref: '#/components/schemas/UserStatus'}
+        organizationId: {type: [string, 'null']}
+        projectIds: {type: array, items: {type: string}}
+        locale: {$ref: '#/components/schemas/Locale'}
+        timezone: {type: string}
+    UserStats:
+      type: object
+      required: [total, active, disabled, invited, admins]
+      properties:
+        total: {type: integer}
+        active: {type: integer}
+        disabled: {type: integer}
+        invited: {type: integer}
+        admins: {type: integer}
+    Permission:
+      type: object
+      required: [key, group, description]
+      properties:
+        key: {type: string}
+        group: {type: string}
+        description: {type: string}
+    Role:
+      type: object
+      required: [id, key, name, description, builtIn, permissions, userCount]
+      properties:
+        id: {type: string}
+        key: {type: string}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        builtIn: {type: boolean}
+        permissions: {type: array, items: {type: string}}
+        userCount: {type: integer}
+    RoleCreate:
+      type: object
+      required: [name, permissions]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        permissions: {type: array, items: {type: string}}
+    RoleUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        description: {type: string}
+        permissions: {type: array, items: {type: string}}
+    LoginLog:
+      type: object
+      required: [id, user, email, occurredAt, success, failureReason, ipAddress, userAgent, browser, os, location]
+      properties:
+        id: {type: string}
+        user: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        email: {type: string}
+        occurredAt: {type: string, format: date-time}
+        success: {type: boolean}
+        failureReason: {type: [string, 'null']}
+        ipAddress: {type: string}
+        userAgent: {type: string}
+        browser: {type: [string, 'null']}
+        os: {type: [string, 'null']}
+        location: {type: [string, 'null']}
+    PasswordPolicy:
+      type: object
+      required: [minLength, requireUppercase, requireNumber, requireSymbol, expireDays, maxFailedAttempts, lockoutMinutes, mfaRequired, sessionTimeoutMin]
+      properties:
+        minLength: {type: integer}
+        requireUppercase: {type: boolean}
+        requireNumber: {type: boolean}
+        requireSymbol: {type: boolean}
+        expireDays: {type: [integer, 'null']}
+        maxFailedAttempts: {type: integer}
+        lockoutMinutes: {type: integer}
+        mfaRequired: {type: boolean}
+        sessionTimeoutMin: {type: integer}
+    Organization:
+      type: object
+      required: [id, name, code, country, timezone, contactName, contactEmail, projectCount, userCount, deviceCount, createdAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        code: {type: string}
+        country: {type: string}
+        timezone: {type: string}
+        contactName: {type: [string, 'null']}
+        contactEmail: {type: [string, 'null']}
+        projectCount: {type: integer}
+        userCount: {type: integer}
+        deviceCount: {type: integer}
+        createdAt: {type: string, format: date-time}
+    OrganizationCreate:
+      type: object
+      required: [name, code, country, timezone]
+      properties:
+        name: {type: string}
+        code: {type: string}
+        country: {type: string}
+        timezone: {type: string}
+        contactName: {type: [string, 'null']}
+        contactEmail: {type: [string, 'null']}
+    OrganizationUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        code: {type: string}
+        country: {type: string}
+        timezone: {type: string}
+        contactName: {type: [string, 'null']}
+        contactEmail: {type: [string, 'null']}
+    Project:
+      type: object
+      required: [id, organizationId, organizationName, name, code, description, center, zoom, timezone, deviceCount, openLeakCount, memberCount, createdAt, archived]
+      properties:
+        id: {type: string}
+        organizationId: {type: string}
+        organizationName: {type: string}
+        name: {type: string}
+        code: {type: string}
+        description: {type: [string, 'null']}
+        center: {$ref: '#/components/schemas/GeoPoint'}
+        zoom: {type: number}
+        timezone: {type: string}
+        deviceCount: {type: integer}
+        openLeakCount: {type: integer}
+        memberCount: {type: integer}
+        createdAt: {type: string, format: date-time}
+        archived: {type: boolean}
+    ProjectCreate:
+      type: object
+      required: [organizationId, name, code, center]
+      properties:
+        organizationId: {type: string}
+        name: {type: string}
+        code: {type: string}
+        description: {type: [string, 'null']}
+        center: {$ref: '#/components/schemas/GeoPoint'}
+        zoom: {type: number}
+        timezone: {type: string}
+    ProjectUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        code: {type: string}
+        description: {type: [string, 'null']}
+        center: {$ref: '#/components/schemas/GeoPoint'}
+        zoom: {type: number}
+        timezone: {type: string}
+        archived: {type: boolean}
+    ProjectMember:
+      type: object
+      required: [user, email, role, addedAt]
+      properties:
+        user: {$ref: '#/components/schemas/UserRef'}
+        email: {type: string}
+        role: {type: string, description: 'Role key. Built-in roles use the RoleKey values; custom roles have their own key (see GET /roles).'}
+        addedAt: {type: string, format: date-time}
+    ProjectMemberInput:
+      type: object
+      required: [userId, role]
+      properties:
+        userId: {type: string}
+        role: {type: string, description: 'Role key. Built-in roles use the RoleKey values; custom roles have their own key (see GET /roles).'}
+    SetProjectMembersRequest:
+      type: object
+      required: [members]
+      properties:
+        members: {type: array, items: {$ref: '#/components/schemas/ProjectMemberInput'}}
+    ProjectMemberList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ProjectMember'}}
+    DeviceNetwork:
+      type: object
+      required: [type, imei, iccid, operator, signalDbm, snrDb]
+      properties:
+        type: {$ref: '#/components/schemas/NetworkType'}
+        imei: {type: string}
+        iccid: {type: string}
+        operator: {type: [string, 'null']}
+        signalDbm: {type: [number, 'null']}
+        snrDb: {type: [number, 'null']}
+    DeviceNetworkInput:
+      type: object
+      properties:
+        type: {$ref: '#/components/schemas/NetworkType'}
+        imei: {type: string}
+        iccid: {type: string}
+    Device:
+      type: object
+      required: [id, serialNumber, name, type, status, lifecycle, projectId, projectName, groupId, groupName, zoneId, zoneName, assetId, location, installationPoint, network, batteryPct, batteryVoltage, firmwareVersion, hardwareVersion, noiseLevelDb, leakScore, lastSeenAt, lastUploadAt, installedAt, configInSync, openAlarmCount, notes, createdAt]
+      properties:
+        id: {type: string}
+        serialNumber: {type: string}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/DeviceType'}
+        status: {$ref: '#/components/schemas/DeviceStatus'}
+        lifecycle: {$ref: '#/components/schemas/DeviceLifecycle'}
+        projectId: {type: string}
+        projectName: {type: string}
+        groupId: {type: [string, 'null']}
+        groupName: {type: [string, 'null']}
+        zoneId: {type: [string, 'null']}
+        zoneName: {type: [string, 'null']}
+        assetId: {type: [string, 'null']}
+        location: {$ref: '#/components/schemas/Location'}
+        installationPoint: {$ref: '#/components/schemas/InstallationPoint'}
+        network: {$ref: '#/components/schemas/DeviceNetwork'}
+        batteryPct: {type: [number, 'null']}
+        batteryVoltage: {type: [number, 'null']}
+        firmwareVersion: {type: string}
+        hardwareVersion: {type: string}
+        noiseLevelDb: {type: [number, 'null']}
+        leakScore: {type: [number, 'null'], minimum: 0, maximum: 100}
+        lastSeenAt: {type: [string, 'null'], format: date-time}
+        lastUploadAt: {type: [string, 'null'], format: date-time}
+        installedAt: {type: [string, 'null'], format: date-time}
+        configInSync: {type: boolean}
+        openAlarmCount: {type: integer}
+        notes: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+    DeviceMapItem:
+      type: object
+      required: [id, name, serialNumber, type, status, lat, lng, batteryPct, signalDbm, leakScore, groupId, zoneId]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        serialNumber: {type: string}
+        type: {$ref: '#/components/schemas/DeviceType'}
+        status: {$ref: '#/components/schemas/DeviceStatus'}
+        lat: {type: number}
+        lng: {type: number}
+        batteryPct: {type: [number, 'null']}
+        signalDbm: {type: [number, 'null']}
+        leakScore: {type: [number, 'null']}
+        groupId: {type: [string, 'null']}
+        zoneId: {type: [string, 'null']}
+    DeviceCreate:
+      type: object
+      required: [serialNumber, name, type, projectId]
+      properties:
+        serialNumber: {type: string}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/DeviceType'}
+        projectId: {type: string}
+        groupId: {type: [string, 'null']}
+        zoneId: {type: [string, 'null']}
+        assetId: {type: [string, 'null']}
+        location: {$ref: '#/components/schemas/Location'}
+        installationPoint: {$ref: '#/components/schemas/InstallationPoint'}
+        network: {$ref: '#/components/schemas/DeviceNetworkInput'}
+        notes: {type: [string, 'null']}
+        lifecycle: {$ref: '#/components/schemas/DeviceLifecycle'}
+    DeviceUpdate:
+      type: object
+      properties:
+        serialNumber: {type: string}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/DeviceType'}
+        projectId: {type: string}
+        groupId: {type: [string, 'null']}
+        zoneId: {type: [string, 'null']}
+        assetId: {type: [string, 'null']}
+        location: {$ref: '#/components/schemas/Location'}
+        installationPoint: {$ref: '#/components/schemas/InstallationPoint'}
+        network: {$ref: '#/components/schemas/DeviceNetworkInput'}
+        notes: {type: [string, 'null']}
+        lifecycle: {$ref: '#/components/schemas/DeviceLifecycle'}
+    DeviceStats:
+      type: object
+      required: [total, byStatus, byLifecycle, byType, lowBattery, weakSignal]
+      properties:
+        total: {type: integer}
+        byStatus: {type: object, required: [normal, sleep, offline, alarm], properties: {normal: {type: integer}, sleep: {type: integer}, offline: {type: integer}, alarm: {type: integer}}}
+        byLifecycle: {type: object, required: [in_stock, active, maintenance, retired], properties: {in_stock: {type: integer}, active: {type: integer}, maintenance: {type: integer}, retired: {type: integer}}}
+        byType: {type: object, required: [noise_logger, correlating_logger, hydrophone, pressure_logger], properties: {noise_logger: {type: integer}, correlating_logger: {type: integer}, hydrophone: {type: integer}, pressure_logger: {type: integer}}}
+        lowBattery: {type: integer}
+        weakSignal: {type: integer}
+    TelemetrySeries:
+      type: object
+      required: [deviceId, metric, unit, points]
+      properties:
+        deviceId: {type: string}
+        metric: {$ref: '#/components/schemas/TelemetryMetric'}
+        unit: {type: string}
+        points: {type: array, items: {$ref: '#/components/schemas/TimeSeriesPoint'}}
+    Recording:
+      type: object
+      required: [id, deviceId, deviceName, recordedAt, durationSec, sampleRateHz, sizeBytes, format, url, noiseLevelDb, peakFrequencyHz]
+      properties:
+        id: {type: string}
+        deviceId: {type: string}
+        deviceName: {type: string}
+        recordedAt: {type: string, format: date-time}
+        durationSec: {type: number}
+        sampleRateHz: {type: integer}
+        sizeBytes: {type: integer}
+        format: {type: string, enum: [wav, flac]}
+        url: {type: string}
+        noiseLevelDb: {type: [number, 'null']}
+        peakFrequencyHz: {type: [number, 'null']}
+    DeviceConfigValues:
+      description: "recordingStartTime is HH:mm in device local time."
+      type: object
+      required: [recordingStartTime, recordingDurationSec, recordingsPerNight, uploadIntervalMin, noiseThresholdDb, sampleRateHz, sleepEnabled, timezone]
+      properties:
+        recordingStartTime: {type: string}
+        recordingDurationSec: {type: integer}
+        recordingsPerNight: {type: integer}
+        uploadIntervalMin: {type: integer}
+        noiseThresholdDb: {type: number}
+        sampleRateHz: {type: integer}
+        sleepEnabled: {type: boolean}
+        timezone: {type: string}
+    DeviceConfig:
+      type: object
+      required: [deviceId, desired, reported, inSync, desiredUpdatedAt, reportedAt]
+      properties:
+        deviceId: {type: string}
+        desired: {$ref: '#/components/schemas/DeviceConfigValues'}
+        reported: {$ref: '#/components/schemas/DeviceConfigValues'}
+        inSync: {type: boolean}
+        desiredUpdatedAt: {type: string, format: date-time}
+        reportedAt: {type: [string, 'null'], format: date-time}
+    DeviceGroup:
+      type: object
+      required: [id, projectId, name, parentId, deviceCount]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        name: {type: string}
+        parentId: {type: [string, 'null']}
+        deviceCount: {type: integer}
+    DeviceGroupCreate:
+      type: object
+      required: [projectId, name]
+      properties:
+        projectId: {type: string}
+        name: {type: string}
+        parentId: {type: [string, 'null']}
+    DeviceGroupUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        parentId: {type: [string, 'null']}
+    Command:
+      type: object
+      required: [id, deviceId, deviceName, type, params, status, createdBy, createdAt, sentAt, ackAt, expiresAt, resultMessage, batchId]
+      properties:
+        id: {type: string}
+        deviceId: {type: string}
+        deviceName: {type: string}
+        type: {$ref: '#/components/schemas/CommandType'}
+        params: {type: object, additionalProperties: true}
+        status: {$ref: '#/components/schemas/CommandStatus'}
+        createdBy: {$ref: '#/components/schemas/UserRef'}
+        createdAt: {type: string, format: date-time}
+        sentAt: {type: [string, 'null'], format: date-time}
+        ackAt: {type: [string, 'null'], format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+        resultMessage: {type: [string, 'null']}
+        batchId: {type: [string, 'null']}
+    CreateCommandsRequest:
+      type: object
+      required: [deviceIds, type]
+      properties:
+        deviceIds: {type: array, items: {type: string}}
+        type: {$ref: '#/components/schemas/CommandType'}
+        params: {type: object, additionalProperties: true}
+        expiresInMin: {type: integer}
+    CreateCommandsResult:
+      type: object
+      required: [batchId, items]
+      properties:
+        batchId: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/Command'}}
+    UplinkMessage:
+      type: object
+      required: [id, deviceId, deviceName, receivedAt, kind, sizeBytes, signalDbm, payload]
+      properties:
+        id: {type: string}
+        deviceId: {type: string}
+        deviceName: {type: string}
+        receivedAt: {type: string, format: date-time}
+        kind: {$ref: '#/components/schemas/UplinkKind'}
+        sizeBytes: {type: integer}
+        signalDbm: {type: [number, 'null']}
+        payload: {type: object, additionalProperties: true}
+    Firmware:
+      type: object
+      required: [id, version, deviceType, releaseNotes, sizeBytes, checksum, uploadedBy, uploadedAt, deviceCount]
+      properties:
+        id: {type: string}
+        version: {type: string}
+        deviceType: {$ref: '#/components/schemas/DeviceType'}
+        releaseNotes: {type: [string, 'null']}
+        sizeBytes: {type: integer}
+        checksum: {type: string}
+        uploadedBy: {$ref: '#/components/schemas/UserRef'}
+        uploadedAt: {type: string, format: date-time}
+        deviceCount: {type: integer}
+    FirmwareRollout:
+      type: object
+      required: [id, firmwareId, version, status, total, succeeded, failed, pending, createdBy, createdAt, completedAt]
+      properties:
+        id: {type: string}
+        firmwareId: {type: string}
+        version: {type: string}
+        status: {type: string, enum: [scheduled, in_progress, completed, failed, cancelled]}
+        total: {type: integer}
+        succeeded: {type: integer}
+        failed: {type: integer}
+        pending: {type: integer}
+        createdBy: {$ref: '#/components/schemas/UserRef'}
+        createdAt: {type: string, format: date-time}
+        completedAt: {type: [string, 'null'], format: date-time}
+    FirmwareRolloutCreate:
+      type: object
+      required: [firmwareId, deviceIds]
+      properties:
+        firmwareId: {type: string}
+        deviceIds: {type: array, items: {type: string}}
+    DashboardSummary:
+      type: object
+      required: [devices, leaks, alarms, workOrders, leakTrend, availabilityTrend, updatedAt]
+      properties:
+        devices: {$ref: '#/components/schemas/DeviceStats'}
+        leaks: {type: object, required: [total, suspected, confirmed, repaired, dismissed], properties: {total: {type: integer}, suspected: {type: integer}, confirmed: {type: integer}, repaired: {type: integer}, dismissed: {type: integer}}}
+        alarms: {type: object, required: [open, critical, warning, info, acknowledged], properties: {open: {type: integer}, critical: {type: integer}, warning: {type: integer}, info: {type: integer}, acknowledged: {type: integer}}}
+        workOrders: {type: object, required: [open, assigned, inProgress, overdue, completedThisMonth], properties: {open: {type: integer}, assigned: {type: integer}, inProgress: {type: integer}, overdue: {type: integer}, completedThisMonth: {type: integer}}}
+        leakTrend: {type: array, items: {type: object, required: [date, suspected, confirmed, repaired], properties: {date: {type: string, format: date}, suspected: {type: integer}, confirmed: {type: integer}, repaired: {type: integer}}}}
+        availabilityTrend: {type: array, items: {type: object, required: [date, onlinePct], properties: {date: {type: string, format: date}, onlinePct: {type: number}}}}
+        updatedAt: {type: string, format: date-time}
+    PipeSegment:
+      type: object
+      required: [pipeId, material, diameterMm, lengthM, velocityMps]
+      properties:
+        pipeId: {type: [string, 'null']}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        lengthM: {type: number}
+        velocityMps: {type: number}
+    PipeSegmentInput:
+      type: object
+      required: [material, diameterMm, lengthM]
+      properties:
+        pipeId: {type: [string, 'null']}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        lengthM: {type: number}
+        velocityMps: {type: number}
+    BandFilter:
+      type: object
+      required: [lowHz, highHz]
+      properties:
+        lowHz: {type: number}
+        highHz: {type: number}
+    Correlation:
+      type: object
+      required: [id, projectId, deviceA, deviceB, recordedAt, createdAt, createdBy, status, confidencePct, timeLagMs, pipeLengthM, distanceFromAM, distanceFromBM, location, leakPointId]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        deviceA: {$ref: '#/components/schemas/DeviceRef'}
+        deviceB: {$ref: '#/components/schemas/DeviceRef'}
+        recordedAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+        createdBy: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        status: {$ref: '#/components/schemas/CorrelationStatus'}
+        confidencePct: {type: [number, 'null']}
+        timeLagMs: {type: [number, 'null']}
+        pipeLengthM: {type: number}
+        distanceFromAM: {type: [number, 'null']}
+        distanceFromBM: {type: [number, 'null']}
+        location: {oneOf: [{$ref: '#/components/schemas/GeoPoint'}, {type: 'null'}]}
+        leakPointId: {type: [string, 'null']}
+    CorrelationDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Correlation'}
+        - {type: object, required: [pipeSegments, filter, soundVelocityMps, recordingAId, recordingBId, curve, spectrum, pathAToB], properties: {pipeSegments: {type: array, items: {$ref: '#/components/schemas/PipeSegment'}}, filter: {$ref: '#/components/schemas/BandFilter'}, soundVelocityMps: {type: number}, recordingAId: {type: [string, 'null']}, recordingBId: {type: [string, 'null']}, curve: {type: object, required: [lagMs, amplitude], properties: {lagMs: {type: array, items: {type: number}}, amplitude: {type: array, items: {type: number}}}}, spectrum: {type: object, required: [frequencyHz, a, b, coherence], properties: {frequencyHz: {type: array, items: {type: number}}, a: {type: array, items: {type: number}}, b: {type: array, items: {type: number}}, coherence: {type: array, items: {type: number}}}}, pathAToB: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}}}
+    CorrelationCreate:
+      type: object
+      required: [deviceAId, deviceBId, pipeSegments]
+      properties:
+        deviceAId: {type: string}
+        deviceBId: {type: string}
+        recordedAt: {type: string, format: date-time}
+        pipeSegments: {type: array, items: {$ref: '#/components/schemas/PipeSegmentInput'}}
+        filter: {$ref: '#/components/schemas/BandFilter'}
+    CorrelationUpdate:
+      type: object
+      properties:
+        pipeSegments: {type: array, items: {$ref: '#/components/schemas/PipeSegmentInput'}}
+        filter: {$ref: '#/components/schemas/BandFilter'}
+    LeakPointFromCorrelationRequest:
+      type: object
+      properties:
+        note: {type: string}
+    PipeMaterialInfo:
+      type: object
+      required: [material, typicalVelocityMps]
+      properties:
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        typicalVelocityMps: {type: number}
+    Alarm:
+      type: object
+      required: [id, projectId, type, severity, status, message, device, location, occurredAt, acknowledgedBy, acknowledgedAt, resolvedAt, assignee, leakPointId, value, threshold, note]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        type: {$ref: '#/components/schemas/AlarmType'}
+        severity: {$ref: '#/components/schemas/AlarmSeverity'}
+        status: {$ref: '#/components/schemas/AlarmStatus'}
+        message: {type: string}
+        device: {oneOf: [{$ref: '#/components/schemas/DeviceRef'}, {type: 'null'}]}
+        location: {oneOf: [{$ref: '#/components/schemas/Location'}, {type: 'null'}]}
+        occurredAt: {type: string, format: date-time}
+        acknowledgedBy: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        acknowledgedAt: {type: [string, 'null'], format: date-time}
+        resolvedAt: {type: [string, 'null'], format: date-time}
+        assignee: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        leakPointId: {type: [string, 'null']}
+        value: {type: [number, 'null']}
+        threshold: {type: [number, 'null']}
+        note: {type: [string, 'null']}
+    AlarmNoteRequest:
+      type: object
+      properties:
+        note: {type: string}
+    AssignAlarmRequest:
+      type: object
+      required: [assigneeId]
+      properties:
+        assigneeId: {type: [string, 'null']}
+    BulkAcknowledgeRequest:
+      type: object
+      required: [ids]
+      properties:
+        ids: {type: array, items: {type: string}}
+        note: {type: string}
+    UpdatedCount:
+      type: object
+      required: [updated]
+      properties:
+        updated: {type: integer}
+    LeakPoint:
+      description: "code example: LP-2026-0012."
+      type: object
+      required: [id, code, projectId, zoneId, zoneName, pipeId, status, source, location, confidencePct, estimatedLossLpm, pipeMaterial, pipeDiameterMm, correlationId, devices, workOrderIds, detectedAt, confirmedAt, repairedAt, createdBy, assignee, notes]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        projectId: {type: string}
+        zoneId: {type: [string, 'null']}
+        zoneName: {type: [string, 'null']}
+        pipeId: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/LeakStatus'}
+        source: {$ref: '#/components/schemas/LeakSource'}
+        location: {$ref: '#/components/schemas/Location'}
+        confidencePct: {type: [number, 'null']}
+        estimatedLossLpm: {type: [number, 'null']}
+        pipeMaterial: {oneOf: [{$ref: '#/components/schemas/PipeMaterial'}, {type: 'null'}]}
+        pipeDiameterMm: {type: [number, 'null']}
+        correlationId: {type: [string, 'null']}
+        devices: {type: array, items: {$ref: '#/components/schemas/DeviceRef'}}
+        workOrderIds: {type: array, items: {type: string}}
+        detectedAt: {type: string, format: date-time}
+        confirmedAt: {type: [string, 'null'], format: date-time}
+        repairedAt: {type: [string, 'null'], format: date-time}
+        createdBy: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        assignee: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        notes: {type: [string, 'null']}
+    LeakPointCreate:
+      type: object
+      required: [location, projectId]
+      properties:
+        location: {$ref: '#/components/schemas/Location'}
+        projectId: {type: string}
+        source: {$ref: '#/components/schemas/LeakSource'}
+        confidencePct: {type: [number, 'null']}
+        estimatedLossLpm: {type: [number, 'null']}
+        pipeMaterial: {oneOf: [{$ref: '#/components/schemas/PipeMaterial'}, {type: 'null'}]}
+        pipeDiameterMm: {type: [number, 'null']}
+        pipeId: {type: [string, 'null']}
+        deviceIds: {type: array, items: {type: string}}
+        notes: {type: [string, 'null']}
+    LeakPointUpdate:
+      type: object
+      properties:
+        location: {$ref: '#/components/schemas/Location'}
+        estimatedLossLpm: {type: [number, 'null']}
+        pipeMaterial: {oneOf: [{$ref: '#/components/schemas/PipeMaterial'}, {type: 'null'}]}
+        pipeDiameterMm: {type: [number, 'null']}
+        pipeId: {type: [string, 'null']}
+        assigneeId: {type: [string, 'null']}
+        notes: {type: [string, 'null']}
+    LeakPointEvent:
+      type: object
+      required: [id, leakPointId, type, fromStatus, toStatus, note, actor, occurredAt]
+      properties:
+        id: {type: string}
+        leakPointId: {type: string}
+        type: {type: string, enum: [created, status_changed, comment, work_order_created, correlation_linked, attachment_added]}
+        fromStatus: {oneOf: [{$ref: '#/components/schemas/LeakStatus'}, {type: 'null'}]}
+        toStatus: {oneOf: [{$ref: '#/components/schemas/LeakStatus'}, {type: 'null'}]}
+        note: {type: [string, 'null']}
+        actor: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        occurredAt: {type: string, format: date-time}
+    LeakPointTransitionRequest:
+      type: object
+      required: [to]
+      properties:
+        to: {$ref: '#/components/schemas/LeakStatus'}
+        note: {type: string}
+    CommentRequest:
+      type: object
+      required: [note]
+      properties:
+        note: {type: string}
+    WorkOrder:
+      description: "code example: WO-2026-0031."
+      type: object
+      required: [id, code, projectId, title, description, type, priority, status, leakPointId, leakPointCode, device, location, assignee, createdBy, createdAt, dueAt, startedAt, completedAt, verifiedAt, overdue, attachments]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        projectId: {type: string}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        type: {$ref: '#/components/schemas/WorkOrderType'}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+        status: {$ref: '#/components/schemas/WorkOrderStatus'}
+        leakPointId: {type: [string, 'null']}
+        leakPointCode: {type: [string, 'null']}
+        device: {oneOf: [{$ref: '#/components/schemas/DeviceRef'}, {type: 'null'}]}
+        location: {oneOf: [{$ref: '#/components/schemas/Location'}, {type: 'null'}]}
+        assignee: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        createdBy: {$ref: '#/components/schemas/UserRef'}
+        createdAt: {type: string, format: date-time}
+        dueAt: {type: [string, 'null'], format: date-time}
+        startedAt: {type: [string, 'null'], format: date-time}
+        completedAt: {type: [string, 'null'], format: date-time}
+        verifiedAt: {type: [string, 'null'], format: date-time}
+        overdue: {type: boolean}
+        attachments: {type: array, items: {$ref: '#/components/schemas/Attachment'}}
+    WorkOrderCreate:
+      type: object
+      required: [title, type, priority, projectId]
+      properties:
+        title: {type: string}
+        type: {$ref: '#/components/schemas/WorkOrderType'}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+        projectId: {type: string}
+        description: {type: [string, 'null']}
+        leakPointId: {type: [string, 'null']}
+        deviceId: {type: [string, 'null']}
+        assigneeId: {type: [string, 'null']}
+        dueAt: {type: [string, 'null'], format: date-time}
+        location: {$ref: '#/components/schemas/Location'}
+    WorkOrderUpdate:
+      type: object
+      properties:
+        title: {type: string}
+        description: {type: [string, 'null']}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+        assigneeId: {type: [string, 'null']}
+        dueAt: {type: [string, 'null'], format: date-time}
+    WorkOrderTransitionRequest:
+      type: object
+      required: [to]
+      properties:
+        to: {$ref: '#/components/schemas/WorkOrderStatus'}
+        note: {type: string}
+    WorkOrderActivity:
+      type: object
+      required: [id, workOrderId, type, fromStatus, toStatus, note, actor, occurredAt, attachments]
+      properties:
+        id: {type: string}
+        workOrderId: {type: string}
+        type: {type: string, enum: [created, status_changed, assigned, comment, attachment_added, field_report]}
+        fromStatus: {oneOf: [{$ref: '#/components/schemas/WorkOrderStatus'}, {type: 'null'}]}
+        toStatus: {oneOf: [{$ref: '#/components/schemas/WorkOrderStatus'}, {type: 'null'}]}
+        note: {type: [string, 'null']}
+        actor: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        occurredAt: {type: string, format: date-time}
+        attachments: {type: array, items: {$ref: '#/components/schemas/Attachment'}}
+    WorkOrderActivityCreate:
+      type: object
+      required: [type, note]
+      properties:
+        type: {type: string, enum: [comment, field_report]}
+        note: {type: string}
+        attachmentIds: {type: array, items: {type: string}}
+    ReportOverview:
+      type: object
+      required: [range, kpis, leakTrend, repairTimeTrend, availabilityTrend, alarmsByType, batteryDistribution, signalDistribution, leaksByMaterial, projectComparison, zoneComparison]
+      properties:
+        range: {type: object, required: [from, to], properties: {from: {type: string, format: date-time}, to: {type: string, format: date-time}}}
+        kpis: {type: object, required: [leaksDetected, leaksRepaired, meanTimeToRepairHours, meanTimeToConfirmHours, estimatedWaterSavedM3, deviceAvailabilityPct, alarmsRaised, workOrdersCompleted], properties: {leaksDetected: {type: integer}, leaksRepaired: {type: integer}, meanTimeToRepairHours: {type: [number, 'null']}, meanTimeToConfirmHours: {type: [number, 'null']}, estimatedWaterSavedM3: {type: number}, deviceAvailabilityPct: {type: number}, alarmsRaised: {type: integer}, workOrdersCompleted: {type: integer}}}
+        leakTrend: {type: array, items: {type: object, required: [period, suspected, confirmed, repaired, dismissed], properties: {period: {type: string}, suspected: {type: integer}, confirmed: {type: integer}, repaired: {type: integer}, dismissed: {type: integer}}}}
+        repairTimeTrend: {type: array, items: {type: object, required: [period, meanHours], properties: {period: {type: string}, meanHours: {type: [number, 'null']}}}}
+        availabilityTrend: {type: array, items: {type: object, required: [period, onlinePct], properties: {period: {type: string}, onlinePct: {type: number}}}}
+        alarmsByType: {type: array, items: {type: object, required: [type, count], properties: {type: {$ref: '#/components/schemas/AlarmType'}, count: {type: integer}}}}
+        batteryDistribution: {type: array, items: {type: object, required: [bucket, count], properties: {bucket: {type: string}, count: {type: integer}}}}
+        signalDistribution: {type: array, items: {type: object, required: [bucket, count], properties: {bucket: {type: string}, count: {type: integer}}}}
+        leaksByMaterial: {type: array, items: {type: object, required: [material, count], properties: {material: {$ref: '#/components/schemas/PipeMaterial'}, count: {type: integer}}}}
+        projectComparison: {type: array, items: {type: object, required: [projectId, projectName, devices, availabilityPct, openLeaks, repairedLeaks, meanTimeToRepairHours], properties: {projectId: {type: string}, projectName: {type: string}, devices: {type: integer}, availabilityPct: {type: number}, openLeaks: {type: integer}, repairedLeaks: {type: integer}, meanTimeToRepairHours: {type: [number, 'null']}}}}
+        zoneComparison: {type: array, items: {type: object, required: [zoneId, zoneName, devices, pipeLengthKm, openLeaks, repairedLeaks, leaksPerKm], properties: {zoneId: {type: string}, zoneName: {type: string}, devices: {type: integer}, pipeLengthKm: {type: number}, openLeaks: {type: integer}, repairedLeaks: {type: integer}, leaksPerKm: {type: number}}}}
+    ReportExport:
+      type: object
+      required: [id, type, format, status, range, projectId, requestedBy, requestedAt, readyAt, url, sizeBytes]
+      properties:
+        id: {type: string}
+        type: {$ref: '#/components/schemas/ReportType'}
+        format: {$ref: '#/components/schemas/ReportFormat'}
+        status: {$ref: '#/components/schemas/ExportStatus'}
+        range: {type: object, required: [from, to], properties: {from: {type: string, format: date-time}, to: {type: string, format: date-time}}}
+        projectId: {type: [string, 'null']}
+        requestedBy: {$ref: '#/components/schemas/UserRef'}
+        requestedAt: {type: string, format: date-time}
+        readyAt: {type: [string, 'null'], format: date-time}
+        url: {type: [string, 'null']}
+        sizeBytes: {type: [integer, 'null']}
+    ReportExportCreate:
+      type: object
+      required: [type, format, from, to]
+      properties:
+        type: {$ref: '#/components/schemas/ReportType'}
+        format: {$ref: '#/components/schemas/ReportFormat'}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        projectId: {type: string}
+    ReportSchedule:
+      type: object
+      required: [id, name, type, format, frequency, projectId, recipients, enabled, nextRunAt, lastRunAt, createdBy]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ReportType'}
+        format: {$ref: '#/components/schemas/ReportFormat'}
+        frequency: {$ref: '#/components/schemas/ReportFrequency'}
+        projectId: {type: [string, 'null']}
+        recipients: {type: array, items: {type: string, format: email}}
+        enabled: {type: boolean}
+        nextRunAt: {type: [string, 'null'], format: date-time}
+        lastRunAt: {type: [string, 'null'], format: date-time}
+        createdBy: {$ref: '#/components/schemas/UserRef'}
+    ReportScheduleCreate:
+      type: object
+      required: [name, type, format, frequency, recipients]
+      properties:
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ReportType'}
+        format: {$ref: '#/components/schemas/ReportFormat'}
+        frequency: {$ref: '#/components/schemas/ReportFrequency'}
+        projectId: {type: [string, 'null']}
+        recipients: {type: array, items: {type: string, format: email}}
+        enabled: {type: boolean}
+    ReportScheduleUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        type: {$ref: '#/components/schemas/ReportType'}
+        format: {$ref: '#/components/schemas/ReportFormat'}
+        frequency: {$ref: '#/components/schemas/ReportFrequency'}
+        projectId: {type: [string, 'null']}
+        recipients: {type: array, items: {type: string, format: email}}
+        enabled: {type: boolean}
+    Notification:
+      type: object
+      required: [id, eventType, severity, title, message, read, createdAt, device, alarmId, leakPointId, workOrderId, ruleId, ruleName]
+      properties:
+        id: {type: string}
+        eventType: {$ref: '#/components/schemas/NotificationEventType'}
+        severity: {$ref: '#/components/schemas/AlarmSeverity'}
+        title: {type: string}
+        message: {type: string}
+        read: {type: boolean}
+        createdAt: {type: string, format: date-time}
+        device: {oneOf: [{$ref: '#/components/schemas/DeviceRef'}, {type: 'null'}]}
+        alarmId: {type: [string, 'null']}
+        leakPointId: {type: [string, 'null']}
+        workOrderId: {type: [string, 'null']}
+        ruleId: {type: [string, 'null']}
+        ruleName: {type: [string, 'null']}
+    NotificationStats:
+      type: object
+      required: [total, unread, critical, warning, info]
+      properties:
+        total: {type: integer}
+        unread: {type: integer}
+        critical: {type: integer}
+        warning: {type: integer}
+        info: {type: integer}
+    NotificationRuleConditions:
+      type: object
+      required: [minSeverity, alarmTypes, offlineMinutes, batteryBelowPct]
+      properties:
+        minSeverity: {oneOf: [{$ref: '#/components/schemas/AlarmSeverity'}, {type: 'null'}]}
+        alarmTypes: {type: array, items: {$ref: '#/components/schemas/AlarmType'}}
+        offlineMinutes: {type: [integer, 'null']}
+        batteryBelowPct: {type: [number, 'null']}
+    NotificationRuleRecipients:
+      type: object
+      required: [userIds, roleKeys, emails, webhookUrl]
+      properties:
+        userIds: {type: array, items: {type: string}}
+        roleKeys: {type: array, items: {$ref: '#/components/schemas/RoleKey'}}
+        emails: {type: array, items: {type: string}}
+        webhookUrl: {type: [string, 'null']}
+    QuietHours:
+      description: "HH:mm local times."
+      type: object
+      required: [start, end]
+      properties:
+        start: {type: string}
+        end: {type: string}
+    NotificationRule:
+      type: object
+      required: [id, name, eventType, enabled, projectId, conditions, channels, recipients, quietHours, throttleMinutes, createdAt, updatedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        eventType: {$ref: '#/components/schemas/NotificationEventType'}
+        enabled: {type: boolean}
+        projectId: {type: [string, 'null']}
+        conditions: {$ref: '#/components/schemas/NotificationRuleConditions'}
+        channels: {type: array, items: {$ref: '#/components/schemas/NotificationChannelType'}}
+        recipients: {$ref: '#/components/schemas/NotificationRuleRecipients'}
+        quietHours: {oneOf: [{$ref: '#/components/schemas/QuietHours'}, {type: 'null'}]}
+        throttleMinutes: {type: integer}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    NotificationRuleCreate:
+      type: object
+      required: [name, eventType, conditions, channels, recipients]
+      properties:
+        name: {type: string}
+        eventType: {$ref: '#/components/schemas/NotificationEventType'}
+        enabled: {type: boolean}
+        projectId: {type: [string, 'null']}
+        conditions: {$ref: '#/components/schemas/NotificationRuleConditions'}
+        channels: {type: array, items: {$ref: '#/components/schemas/NotificationChannelType'}}
+        recipients: {$ref: '#/components/schemas/NotificationRuleRecipients'}
+        quietHours: {oneOf: [{$ref: '#/components/schemas/QuietHours'}, {type: 'null'}]}
+        throttleMinutes: {type: integer}
+    NotificationRuleUpdate:
+      type: object
+      properties:
+        name: {type: string}
+        eventType: {$ref: '#/components/schemas/NotificationEventType'}
+        enabled: {type: boolean}
+        projectId: {type: [string, 'null']}
+        conditions: {$ref: '#/components/schemas/NotificationRuleConditions'}
+        channels: {type: array, items: {$ref: '#/components/schemas/NotificationChannelType'}}
+        recipients: {$ref: '#/components/schemas/NotificationRuleRecipients'}
+        quietHours: {oneOf: [{$ref: '#/components/schemas/QuietHours'}, {type: 'null'}]}
+        throttleMinutes: {type: integer}
+    NotificationChannel:
+      type: object
+      required: [type, enabled, config, lastTestedAt, lastTestOk]
+      properties:
+        type: {$ref: '#/components/schemas/NotificationChannelType'}
+        enabled: {type: boolean}
+        config: {type: object, additionalProperties: true}
+        lastTestedAt: {type: [string, 'null'], format: date-time}
+        lastTestOk: {type: [boolean, 'null']}
+    NotificationChannelUpdate:
+      type: object
+      required: [enabled, config]
+      properties:
+        enabled: {type: boolean}
+        config: {type: object, additionalProperties: true}
+    NotificationChannelTestRequest:
+      type: object
+      properties:
+        target: {type: string}
+    NotificationChannelTestResult:
+      type: object
+      required: [ok, message]
+      properties:
+        ok: {type: boolean}
+        message: {type: string}
+    NotificationTemplate:
+      type: object
+      required: [id, eventType, channel, locale, subject, body, updatedAt]
+      properties:
+        id: {type: string}
+        eventType: {$ref: '#/components/schemas/NotificationEventType'}
+        channel: {$ref: '#/components/schemas/NotificationChannelType'}
+        locale: {$ref: '#/components/schemas/Locale'}
+        subject: {type: [string, 'null']}
+        body: {type: string}
+        updatedAt: {type: string, format: date-time}
+    NotificationTemplateUpdate:
+      type: object
+      required: [body]
+      properties:
+        subject: {type: [string, 'null']}
+        body: {type: string}
+    NotificationDelivery:
+      type: object
+      required: [id, ruleId, ruleName, channel, recipient, subject, status, error, sentAt]
+      properties:
+        id: {type: string}
+        ruleId: {type: [string, 'null']}
+        ruleName: {type: [string, 'null']}
+        channel: {$ref: '#/components/schemas/NotificationChannelType'}
+        recipient: {type: string}
+        subject: {type: string}
+        status: {$ref: '#/components/schemas/DeliveryStatus'}
+        error: {type: [string, 'null']}
+        sentAt: {type: string, format: date-time}
+    AuditLog:
+      description: "resourceType examples: device, user, leak_point, work_order, alarm, notification_rule, project, organization, settings, command, report, pipe, zone, asset."
+      type: object
+      required: [id, occurredAt, actor, action, resourceType, resourceId, resourceLabel, summary, ipAddress, projectId, changes]
+      properties:
+        id: {type: string}
+        occurredAt: {type: string, format: date-time}
+        actor: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        action: {$ref: '#/components/schemas/AuditAction'}
+        resourceType: {type: string}
+        resourceId: {type: [string, 'null']}
+        resourceLabel: {type: [string, 'null']}
+        summary: {type: string}
+        ipAddress: {type: [string, 'null']}
+        projectId: {type: [string, 'null']}
+        changes: {type: array, items: {type: object, required: [field, before, after], properties: {field: {type: string}, before: {}, after: {}}}}
+    SystemSettings:
+      type: object
+      required: [platformName, defaultLocale, defaultTimezone, unitSystem, dateFormat, map, retention, alarmDefaults, updatedAt]
+      properties:
+        platformName: {type: string}
+        defaultLocale: {$ref: '#/components/schemas/Locale'}
+        defaultTimezone: {type: string}
+        unitSystem: {$ref: '#/components/schemas/UnitSystem'}
+        dateFormat: {type: string}
+        map: {type: object, required: [defaultBasemap, defaultCenter, defaultZoom, clusterMarkers], properties: {defaultBasemap: {$ref: '#/components/schemas/Basemap'}, defaultCenter: {$ref: '#/components/schemas/GeoPoint'}, defaultZoom: {type: number}, clusterMarkers: {type: boolean}}}
+        retention: {type: object, required: [telemetryDays, recordingDays, auditLogDays, uplinkMessageDays], properties: {telemetryDays: {type: integer}, recordingDays: {type: integer}, auditLogDays: {type: integer}, uplinkMessageDays: {type: integer}}}
+        alarmDefaults: {type: object, required: [noiseThresholdDb, offlineAfterMinutes, lowBatteryPct, weakSignalDbm], properties: {noiseThresholdDb: {type: number}, offlineAfterMinutes: {type: integer}, lowBatteryPct: {type: number}, weakSignalDbm: {type: number}}}
+        updatedAt: {type: string, format: date-time}
+    SystemSettingsUpdate:
+      type: object
+      properties:
+        platformName: {type: string}
+        defaultLocale: {$ref: '#/components/schemas/Locale'}
+        defaultTimezone: {type: string}
+        unitSystem: {$ref: '#/components/schemas/UnitSystem'}
+        dateFormat: {type: string}
+        map: {type: object, properties: {defaultBasemap: {$ref: '#/components/schemas/Basemap'}, defaultCenter: {$ref: '#/components/schemas/GeoPoint'}, defaultZoom: {type: number}, clusterMarkers: {type: boolean}}}
+        retention: {type: object, properties: {telemetryDays: {type: integer}, recordingDays: {type: integer}, auditLogDays: {type: integer}, uplinkMessageDays: {type: integer}}}
+        alarmDefaults: {type: object, properties: {noiseThresholdDb: {type: number}, offlineAfterMinutes: {type: integer}, lowBatteryPct: {type: number}, weakSignalDbm: {type: number}}}
+    ApiKey:
+      type: object
+      required: [id, name, prefix, scopes, createdBy, createdAt, lastUsedAt, expiresAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        prefix: {type: string}
+        scopes: {type: array, items: {type: string}}
+        createdBy: {$ref: '#/components/schemas/UserRef'}
+        createdAt: {type: string, format: date-time}
+        lastUsedAt: {type: [string, 'null'], format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+    ApiKeyCreate:
+      type: object
+      required: [name, scopes]
+      properties:
+        name: {type: string}
+        scopes: {type: array, items: {type: string}}
+        expiresAt: {type: [string, 'null'], format: date-time}
+    ApiKeyCreated:
+      description: "The secret is returned only once, at creation."
+      allOf:
+        - {$ref: '#/components/schemas/ApiKey'}
+        - {type: object, required: [secret], properties: {secret: {type: string}}}
+    SearchResult:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {type: object, required: [type, id, title, subtitle], properties: {type: {type: string, enum: [device, leak_point, work_order, alarm, user, pipe, zone, asset]}, id: {type: string}, title: {type: string}, subtitle: {type: [string, 'null']}}}}
+    Zone:
+      description: "boundary is the outer ring of the polygon; the first point is not repeated at the end."
+      type: object
+      required: [id, projectId, name, code, type, boundary, areaKm2, pipeLengthKm, connectionCount, deviceCount, openLeakCount, openAlarmCount, notes, createdAt]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        name: {type: string}
+        code: {type: string}
+        type: {$ref: '#/components/schemas/ZoneType'}
+        boundary: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        areaKm2: {type: number}
+        pipeLengthKm: {type: number}
+        connectionCount: {type: [integer, 'null']}
+        deviceCount: {type: integer}
+        openLeakCount: {type: integer}
+        openAlarmCount: {type: integer}
+        notes: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+    ZoneCreate:
+      type: object
+      required: [projectId, name, code, type, boundary]
+      properties:
+        projectId: {type: string}
+        name: {type: string}
+        code: {type: string}
+        type: {$ref: '#/components/schemas/ZoneType'}
+        boundary: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        connectionCount: {type: [integer, 'null']}
+        notes: {type: [string, 'null']}
+    ZoneUpdate:
+      type: object
+      properties:
+        projectId: {type: string}
+        name: {type: string}
+        code: {type: string}
+        type: {$ref: '#/components/schemas/ZoneType'}
+        boundary: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        connectionCount: {type: [integer, 'null']}
+        notes: {type: [string, 'null']}
+    Pipe:
+      description: "velocityMps is the sound velocity; defaults to the material typical value and may be overridden."
+      type: object
+      required: [id, projectId, zoneId, zoneName, code, material, diameterMm, lengthM, velocityMps, installedYear, status, path, leakCount, lastLeakAt, notes, createdAt]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        zoneId: {type: [string, 'null']}
+        zoneName: {type: [string, 'null']}
+        code: {type: string}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        lengthM: {type: number}
+        velocityMps: {type: number}
+        installedYear: {type: [integer, 'null']}
+        status: {$ref: '#/components/schemas/PipeStatus'}
+        path: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        leakCount: {type: integer}
+        lastLeakAt: {type: [string, 'null'], format: date-time}
+        notes: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+    PipeCreate:
+      description: "lengthM defaults to the length computed from path."
+      type: object
+      required: [projectId, code, material, diameterMm, path]
+      properties:
+        projectId: {type: string}
+        code: {type: string}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        path: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        zoneId: {type: [string, 'null']}
+        lengthM: {type: number}
+        velocityMps: {type: number}
+        installedYear: {type: [integer, 'null']}
+        status: {$ref: '#/components/schemas/PipeStatus'}
+        notes: {type: [string, 'null']}
+    PipeUpdate:
+      type: object
+      properties:
+        projectId: {type: string}
+        code: {type: string}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        path: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        zoneId: {type: [string, 'null']}
+        lengthM: {type: number}
+        velocityMps: {type: number}
+        installedYear: {type: [integer, 'null']}
+        status: {$ref: '#/components/schemas/PipeStatus'}
+        notes: {type: [string, 'null']}
+    PipeMapItem:
+      type: object
+      required: [id, code, material, diameterMm, zoneId, status, leakCount, path]
+      properties:
+        id: {type: string}
+        code: {type: string}
+        material: {$ref: '#/components/schemas/PipeMaterial'}
+        diameterMm: {type: number}
+        zoneId: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/PipeStatus'}
+        leakCount: {type: integer}
+        path: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+    NetworkAsset:
+      type: object
+      required: [id, projectId, zoneId, zoneName, type, code, name, location, pipeId, status, installedYear, device, notes, createdAt]
+      properties:
+        id: {type: string}
+        projectId: {type: string}
+        zoneId: {type: [string, 'null']}
+        zoneName: {type: [string, 'null']}
+        type: {$ref: '#/components/schemas/AssetType'}
+        code: {type: string}
+        name: {type: [string, 'null']}
+        location: {$ref: '#/components/schemas/Location'}
+        pipeId: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/AssetStatus'}
+        installedYear: {type: [integer, 'null']}
+        device: {oneOf: [{$ref: '#/components/schemas/DeviceRef'}, {type: 'null'}]}
+        notes: {type: [string, 'null']}
+        createdAt: {type: string, format: date-time}
+    NetworkAssetCreate:
+      type: object
+      required: [projectId, type, code, location]
+      properties:
+        projectId: {type: string}
+        type: {$ref: '#/components/schemas/AssetType'}
+        code: {type: string}
+        location: {$ref: '#/components/schemas/Location'}
+        zoneId: {type: [string, 'null']}
+        name: {type: [string, 'null']}
+        pipeId: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/AssetStatus'}
+        installedYear: {type: [integer, 'null']}
+        deviceId: {type: [string, 'null']}
+        notes: {type: [string, 'null']}
+    NetworkAssetUpdate:
+      type: object
+      properties:
+        projectId: {type: string}
+        type: {$ref: '#/components/schemas/AssetType'}
+        code: {type: string}
+        location: {$ref: '#/components/schemas/Location'}
+        zoneId: {type: [string, 'null']}
+        name: {type: [string, 'null']}
+        pipeId: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/AssetStatus'}
+        installedYear: {type: [integer, 'null']}
+        deviceId: {type: [string, 'null']}
+        notes: {type: [string, 'null']}
+    NetworkStats:
+      type: object
+      required: [zoneCount, pipeCount, pipeLengthKm, assetCount, byMaterial, byAgeBand, byAssetType, sensorCoveragePct]
+      properties:
+        zoneCount: {type: integer}
+        pipeCount: {type: integer}
+        pipeLengthKm: {type: number}
+        assetCount: {type: integer}
+        byMaterial: {type: array, items: {type: object, required: [material, lengthKm, pipeCount], properties: {material: {$ref: '#/components/schemas/PipeMaterial'}, lengthKm: {type: number}, pipeCount: {type: integer}}}}
+        byAgeBand: {type: array, items: {type: object, required: [band, lengthKm], properties: {band: {type: string}, lengthKm: {type: number}}}}
+        byAssetType: {type: array, items: {type: object, required: [type, count], properties: {type: {$ref: '#/components/schemas/AssetType'}, count: {type: integer}}}}
+        sensorCoveragePct: {type: number}
+    NetworkRoute:
+      description: "Pipeline route along the network between two sensors, used to prefill correlation pipe segments."
+      type: object
+      required: [found, lengthM, path, pipeSegments]
+      properties:
+        found: {type: boolean}
+        lengthM: {type: number}
+        path: {type: array, items: {$ref: '#/components/schemas/GeoPoint'}}
+        pipeSegments: {type: array, items: {$ref: '#/components/schemas/PipeSegment'}}
+    OrganizationPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Organization'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    ProjectPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Project'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    DevicePage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Device'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    RecordingPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Recording'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    CommandPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Command'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    UplinkMessagePage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/UplinkMessage'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    FirmwareRolloutPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/FirmwareRollout'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    CorrelationPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Correlation'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    AlarmPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Alarm'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    LeakPointPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/LeakPoint'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    WorkOrderPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/WorkOrder'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    ReportExportPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ReportExport'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    UserPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/User'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    LoginLogPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/LoginLog'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    NotificationPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    NotificationDeliveryPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/NotificationDelivery'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    AuditLogPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/AuditLog'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    ZonePage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Zone'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    PipePage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Pipe'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}
+    NetworkAssetPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/NetworkAsset'}}
+        total: {type: integer}
+        page: {type: integer}
+        pageSize: {type: integer}

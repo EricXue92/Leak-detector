@@ -1,0 +1,47 @@
+import type { AuditStrings } from './en'
+
+const zhTW: AuditStrings = {
+  title: '稽核紀錄',
+  description: '誰在什麼時候做了什麼。紀錄無法修改或刪除。',
+  exportFile: '稽核紀錄',
+  count_one: '{{count}} 筆紀錄',
+  count_other: '{{count}} 筆紀錄',
+  filters: {
+    action: '操作',
+    resourceType: '物件類型',
+    actor: '操作人',
+    search: '搜尋摘要、物件或人員',
+  },
+  columns: {
+    time: '時間',
+    actor: '操作人',
+    action: '操作',
+    object: '物件',
+    summary: '摘要',
+    ip: 'IP 位址',
+  },
+  system: '系統',
+  changes: { field: '欄位', before: '修改前', after: '修改後' },
+  resourceTypes: {
+    device: '設備',
+    user: '使用者',
+    leak_point: '漏點',
+    work_order: '工單',
+    alarm: '警報',
+    notification_rule: '通知規則',
+    project: '專案',
+    organization: '組織',
+    settings: '設定',
+    command: '指令',
+    report: '報告',
+    session: '工作階段',
+    pipe: '管線',
+    zone: '分區',
+    asset: '資產',
+    role: '角色',
+    firmware: '韌體',
+  },
+  empty: '尚無任何操作紀錄',
+  emptyHint: '人員與系統所做的變更會即時顯示在這裡。',
+}
+export default zhTW

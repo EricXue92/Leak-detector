@@ -1,0 +1,50 @@
+.sensors__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: var(--s-4);
+}
+.sensors__map,
+.sensors__list {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sensors__map .panel__body {
+  flex: 1;
+  min-height: 0;
+}
+.sensors__list .panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.sensors__list .ant-pagination {
+  margin: 12px 0 !important;
+}
+.sensor-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 120px;
+}
+.sensor-cell__name {
+  font-weight: 500;
+}
+.sensor-cell__sub {
+  font-size: 12px;
+  color: var(--c-text-secondary);
+}
+@media (max-width: 1100px) {
+  .page--fill:has(.sensors__body) {
+    height: auto;
+  }
+  .sensors__body {
+    grid-template-columns: 1fr;
+  }
+  .sensors__map {
+    height: 380px;
+  }
+}
