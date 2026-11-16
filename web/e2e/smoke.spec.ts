@@ -101,3 +101,19 @@ test('switching project rescopes the data', async ({ page }) => {
   await page.getByText('Wan Chai', { exact: true }).click()
   await expect(count).not.toHaveText(before ?? '')
 })
+
+test('a remembered project that no longer exists falls back to the first project', async ({ page }) => {
+  await signIn(page)
+  // The scope is kept in the browser and can outlive the project (archived, access withdrawn).
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('ld.session')!)
+    s.state.projectId = 'prj_gone'
+    s.state.organizationId = 'org_gone'
+    localStorage.setItem('ld.session', JSON.stringify(s))
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.locator('.ant-select').first()).toHaveText('Mong Kok & Yau Ma Tei')
+  // Data loaded for the missing project is replaced, not left on screen.
+  await expect(page.getByText('sensors installed').locator('..')).toHaveText(/^[1-9]\d*\s*sensors installed$/)
+})
