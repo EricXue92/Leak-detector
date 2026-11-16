@@ -23,8 +23,8 @@ const en = {
   },
   hero: {
     title: 'Hear the leak before it surfaces',
-    body: 'Acoustic loggers listen to the network every night. LeakDoc correlates what they hear, pins the leak on the pipe and follows it until it is repaired.',
-    caption: 'Two loggers, one pipe: the peak in the correlation marks the leak.',
+    body: 'Listen around the clock. Pinpoint the leak. Track it to repair.',
+    caption: 'Two loggers, one peak, one leak.',
   },
   profile: {
     title: 'Profile',
