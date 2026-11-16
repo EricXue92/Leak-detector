@@ -61,7 +61,7 @@ export function OrganizationForm({ open, organization, onClose, onSaved }: { ope
         layout="vertical"
         requiredMark="optional"
         preserve={false}
-        initialValues={organization ? { name: organization.name, code: organization.code, country: organization.country, timezone: organization.timezone, contactName: organization.contactName ?? '', contactEmail: organization.contactEmail ?? '' } : { timezone: 'Europe/Amsterdam' }}
+        initialValues={organization ? { name: organization.name, code: organization.code, country: organization.country, timezone: organization.timezone, contactName: organization.contactName ?? '', contactEmail: organization.contactEmail ?? '' } : { timezone: 'Asia/Hong_Kong' }}
         onFinish={(v) => save.mutate(v)}
       >
         <Form.Item name="name" label={t('labels.name')} rules={[{ required: true, whitespace: true, message: t('validation.name') }]}>

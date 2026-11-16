@@ -12,10 +12,10 @@ const rng = createRng(77031)
 let settings: SystemSettings = {
   platformName: 'LeakDoc',
   defaultLocale: 'en',
-  defaultTimezone: 'Europe/Amsterdam',
+  defaultTimezone: 'Asia/Hong_Kong',
   unitSystem: 'metric',
   dateFormat: 'DD MMM YYYY',
-  map: { defaultBasemap: 'streets', defaultCenter: { lat: 51.9244, lng: 4.4777 }, defaultZoom: 12, clusterMarkers: true },
+  map: { defaultBasemap: 'streets', defaultCenter: { lat: 22.3193, lng: 114.1694 }, defaultZoom: 11, clusterMarkers: true },
   retention: { telemetryDays: 365, recordingDays: 90, auditLogDays: 730, uplinkMessageDays: 30 },
   alarmDefaults: { noiseThresholdDb: 35, offlineAfterMinutes: 1440, lowBatteryPct: 20, weakSignalDbm: -105 },
   updatedAt: ago(12),

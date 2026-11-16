@@ -10,7 +10,7 @@ import { Glyph } from '@/components/StatusBadge'
 import { useUi } from '@/stores/ui'
 import { STATUS_META } from '@/theme/status'
 import { usePalette } from '@/theme/usePalette'
-import { basemapStyle, LABEL_FONT } from './basemaps'
+import { basemapStyle, LABEL_FONT, MAP_REGION } from './basemaps'
 import { addMarkerImages, loadMarkerImages } from './markers'
 import './MapView.css'
 import './worker'
@@ -241,7 +241,8 @@ export function MapView(props: MapViewProps) {
     <div className={`mv ${className ?? ''}`} style={style} data-basemap={basemap}>
       <MapGL
         ref={attachMap}
-        initialViewState={{ longitude: initialView?.center.lng ?? 4.476, latitude: initialView?.center.lat ?? 51.9355, zoom: initialView?.zoom ?? 13 }}
+        initialViewState={{ longitude: initialView?.center.lng ?? MAP_REGION.center.lng, latitude: initialView?.center.lat ?? MAP_REGION.center.lat, zoom: initialView?.zoom ?? MAP_REGION.zoom }}
+        maxBounds={MAP_REGION.bounds}
         mapStyle={basemapStyle(basemap, mode)}
         attributionControl={false}
         interactiveLayerIds={interactiveLayerIds}

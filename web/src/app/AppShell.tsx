@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Grid, Layout, Menu, type MenuProps } from 'antd'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router'
 import { api, unwrap } from '@/api/client'
@@ -33,8 +33,13 @@ export function AppShell() {
   useEffect(() => connectRealtime(queryClient), [queryClient])
 
   // Everything on screen is scoped to the chosen project: refetch when it changes.
+  // Requests still in flight were sent for the previous project. Invalidating alone does not
+  // restart a query that has no data yet, so its stale answer would stay on screen: cancel first.
+  const scopedTo = useRef(projectId)
   useEffect(() => {
-    void queryClient.invalidateQueries()
+    if (scopedTo.current === projectId) return
+    scopedTo.current = projectId
+    void queryClient.cancelQueries().then(() => queryClient.invalidateQueries())
   }, [projectId, queryClient])
 
   // Narrow screens start with the menu collapsed.

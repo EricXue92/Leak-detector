@@ -20,7 +20,7 @@ interface Values {
   sendInvite: boolean
 }
 
-const TIMEZONES = ['UTC', 'Europe/Amsterdam', 'Europe/London', 'Asia/Singapore', 'Asia/Shanghai', 'Asia/Taipei', 'America/New_York']
+const TIMEZONES = ['UTC', 'Asia/Hong_Kong', 'Asia/Shanghai', 'Asia/Taipei', 'Asia/Singapore', 'Europe/Amsterdam', 'Europe/London', 'America/New_York']
 const LOCALES: Locale[] = ['en', 'zh-CN', 'zh-TW']
 
 /** Add or edit a user. `user` set = edit. */
@@ -41,7 +41,7 @@ export function UserForm({ open, user, onClose, onSaved }: { open: boolean; user
     form.setFieldsValue(
       user
         ? { email: user.email, name: user.name, phone: user.phone ?? '', role: user.role, organizationId: user.organizationId ?? undefined, projectIds: user.projectIds, locale: user.locale, timezone: user.timezone, sendInvite: false }
-        : { projectIds: [], locale: 'en', timezone: 'Europe/Amsterdam', sendInvite: true },
+        : { projectIds: [], locale: 'en', timezone: 'Asia/Hong_Kong', sendInvite: true },
     )
   }, [open, user, form])
 

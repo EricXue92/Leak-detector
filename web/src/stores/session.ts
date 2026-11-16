@@ -15,6 +15,19 @@ interface SessionState {
   setScope: (organizationId: string | null, projectId: string | null) => void
 }
 
+type Scope = Pick<SessionState, 'organizationId' | 'projectId'>
+
+/**
+ * The scope is remembered in the browser, so it can outlive the project it points at (the
+ * project was archived, access was withdrawn, or another account signed in on this device).
+ * Requests scoped to such a project come back empty, so fall back to the user's first project.
+ */
+function validScope(scope: Scope, user: CurrentUser): Scope {
+  const { organizationId, projectId } = scope
+  if (projectId == null || user.projects.some((p) => p.id === projectId)) return { organizationId, projectId }
+  return { organizationId: user.projects[0]?.organizationId ?? null, projectId: user.projects[0]?.id ?? null }
+}
+
 export const useSession = create<SessionState>()(
   persist(
     (set) => ({
@@ -29,10 +42,9 @@ export const useSession = create<SessionState>()(
           refreshToken,
           user,
           // Start in the first project; "All projects" stays available in the switcher.
-          organizationId: s.organizationId ?? user.projects[0]?.organizationId ?? null,
-          projectId: s.projectId ?? user.projects[0]?.id ?? null,
+          ...validScope({ organizationId: s.organizationId ?? user.projects[0]?.organizationId ?? null, projectId: s.projectId ?? user.projects[0]?.id ?? null }, user),
         })),
-      setUser: (user) => set({ user }),
+      setUser: (user) => set((s) => ({ user, ...validScope(s, user) })),
       signOut: () => set({ accessToken: null, refreshToken: null, user: null }),
       setScope: (organizationId, projectId) => set({ organizationId, projectId }),
     }),

@@ -20,18 +20,14 @@ const SYSTEMS: Record<string, string> = {
   iOS: 'iPhone; CPU iPhone OS 17_5 like Mac OS X',
 }
 const CITIES: Record<string, { city: string; ip: string }[]> = {
-  NL: [
-    { city: 'Rotterdam, NL', ip: '84.26.' },
-    { city: 'Delft, NL', ip: '84.30.' },
-    { city: 'Amsterdam, NL', ip: '145.90.' },
-    { city: 'The Hague, NL', ip: '94.211.' },
-  ],
-  SG: [
-    { city: 'Singapore, SG', ip: '203.116.' },
-    { city: 'Singapore, SG', ip: '116.12.' },
+  HK: [
+    { city: 'Kowloon, HK', ip: '203.198.' },
+    { city: 'Hong Kong, HK', ip: '58.176.' },
+    { city: 'Tsuen Wan, HK', ip: '119.236.' },
+    { city: 'Sha Tin, HK', ip: '112.118.' },
   ],
   ALL: [
-    { city: 'Amsterdam, NL', ip: '145.90.' },
+    { city: 'Hong Kong, HK', ip: '58.176.' },
     { city: 'London, GB', ip: '81.2.' },
   ],
 }
@@ -70,7 +66,7 @@ function seedLoginLogs(): LoginLog[] {
     logs.push(make(u, u.email, at, !fail, reason, countryOf(u)))
   }
   logs.push(make(null, 'admin@leakdoc.co', now - 3 * DAY - 2 * HOUR, false, 'Unknown account', 'ALL'))
-  logs.push(make(null, 'j.bakker@aquanet.example', now - 11 * DAY - 5 * HOUR, false, 'Unknown account', 'NL'))
+  logs.push(make(null, 'c.h.lee@aquanet.example', now - 11 * DAY - 5 * HOUR, false, 'Unknown account', 'HK'))
   return logs.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
 }
 const loginLogs = seedLoginLogs()
