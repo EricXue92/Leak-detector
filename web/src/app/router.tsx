@@ -117,4 +117,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+], {
+  // Vite's `base` ('/' unless the build sets one, e.g. '/Leak-detector/' on GitHub Pages).
+  basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
+})
