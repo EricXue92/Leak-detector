@@ -36,6 +36,23 @@ VITE_WS_URL=wss://your-host/api/v1/ws
 
 No page code changes. See `src/config.ts`.
 
+## Hosted demo (GitHub Pages)
+
+`.github/workflows/pages.yml` builds this folder on every push to `main` that touches `web/`
+and publishes it, on sample data, to `https://<owner>.github.io/<repository>/`. One-time
+setup: repository Settings → Pages → Source: "GitHub Actions".
+
+The site is served from a sub-path, so the build passes Vite's `--base`; the router and the
+mock service worker read it from `import.meta.env.BASE_URL`. To try the same build locally:
+
+```bash
+npm run build -- --base=/Leak-detector/
+npm run preview -- --base=/Leak-detector/   # http://localhost:4173/Leak-detector/
+```
+
+Each visitor gets their own copy of the sample data in the browser; a reload resets it. The
+map tiles still come from the network.
+
 ## Layout
 
 ```
